@@ -1,0 +1,29 @@
+import type { ReflectConfig } from "../types/index.js";
+import { resolve } from "path";
+
+export function loadConfig(): ReflectConfig {
+  const groqApiKey = process.env.GROQ_API_KEY ?? "";
+  const geminiApiKey = process.env.GEMINI_API_KEY ?? "";
+
+  if (!groqApiKey) {
+    console.error("GROQ_API_KEY is required. Get one free at https://console.groq.com");
+    process.exit(1);
+  }
+
+  if (!geminiApiKey) {
+    console.error("GEMINI_API_KEY is required. Get one free at https://aistudio.google.com/apikey");
+    process.exit(1);
+  }
+
+  return {
+    groqApiKey,
+    geminiApiKey,
+    groqModel: process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile",
+    embeddingModel: process.env.EMBEDDING_MODEL ?? "gemini-embedding-001",
+    dbPath: resolve(process.env.DB_PATH ?? "./data/reflect.db"),
+    debug: process.env.DEBUG === "true",
+    watcherPhone: process.env.WATCHER_PHONE,
+    pollInterval: parseInt(process.env.POLL_INTERVAL ?? "2000", 10),
+    embeddingDimensions: parseInt(process.env.EMBEDDING_DIMS ?? "768", 10),
+  };
+}

@@ -1,0 +1,33 @@
+{
+  "name": "reflect-agent",
+  "version": "1.0.0",
+  "description": "A memory journal that texts you back with insights. Built with Photon imessage-kit.",
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "dev": "bun run --watch src/index.ts",
+    "seed": "bun run examples/seed.ts",
+    "demo": "bun run examples/demo.ts",
+    "reset": "rm -f data/reflect.db && echo 'Database reset.'"
+  },
+  "dependencies": {
+    "@photon-ai/imessage-kit": "^2.1.2"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.3.0"
+  },
+  "engines": {
+    "bun": ">=1.0.0"
+  },
+  "author": "Mukesh Vemulapalli",
+  "license": "MIT",
+  "keywords": [
+    "imessage",
+    "ai-agent",
+    "journal",
+    "memory",
+    "photon",
+    "reflect"
+  ]
+}
