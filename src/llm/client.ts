@@ -1,6 +1,13 @@
 import type { ReflectConfig } from "../types/index.js";
 import { log } from "../utils/logger.js";
 
+export class RateLimitError extends Error {
+  constructor() {
+    super("Rate limited by Groq API. Too many requests.");
+    this.name = "RateLimitError";
+  }
+}
+
 interface ChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
@@ -52,6 +59,10 @@ export class LLMClient {
       body: JSON.stringify(body),
     });
 
+    if (res.status === 429) {
+      throw new RateLimitError();
+    }
+
     if (!res.ok) {
       const errText = await res.text();
       throw new Error(`Groq API error ${res.status}: ${errText}`);
@@ -80,6 +91,7 @@ export class LLMClient {
       const cleaned = raw.replace(/```json\s*|```/g, "").trim();
       return JSON.parse(cleaned) as T;
     } catch (err) {
+      if (err instanceof RateLimitError) throw err;
       log.warn(`JSON parse failed, using fallback: ${err}`);
       return fallback;
     }

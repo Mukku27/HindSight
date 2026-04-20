@@ -30,17 +30,20 @@ export async function handleLog(
     return 'Too short to log. Text me a thought, win, idea, or anything on your mind.';
   }
 
+  // truncate very long messages for classification (store full text, classify excerpt)
+  const classifyText = text.length > 2000 ? text.slice(0, 2000) + "…" : text;
+
   // classify the entry
   const classification = await llm.completeJSON<ClassificationResult>(
     CLASSIFY_SYSTEM,
-    text,
+    classifyText,
     { category: "general", sentiment: "neutral", tags: ["untagged"] }
   );
 
-  // generate embedding
+  // generate embedding (use same truncated text as classification)
   let embedding: number[] | undefined;
   try {
-    embedding = await embedder.embed(text);
+    embedding = await embedder.embed(classifyText);
   } catch (err) {
     log.warn(`Embedding failed, storing without vector: ${err}`);
   }

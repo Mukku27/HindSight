@@ -15,6 +15,8 @@ export function loadConfig(): ReflectConfig {
     process.exit(1);
   }
 
+  const watcherPhone = process.env.WATCHER_PHONE;
+
   return {
     groqApiKey,
     geminiApiKey,
@@ -22,8 +24,11 @@ export function loadConfig(): ReflectConfig {
     embeddingModel: process.env.EMBEDDING_MODEL ?? "gemini-embedding-001",
     dbPath: resolve(process.env.DB_PATH ?? "./data/reflect.db"),
     debug: process.env.DEBUG === "true",
-    watcherPhone: process.env.WATCHER_PHONE,
+    watcherPhone,
     pollInterval: parseInt(process.env.POLL_INTERVAL ?? "2000", 10),
     embeddingDimensions: parseInt(process.env.EMBEDDING_DIMS ?? "768", 10),
+    nudgeEnabled: process.env.NUDGE_ENABLED === "true",
+    nudgeThresholdHours: parseInt(process.env.NUDGE_THRESHOLD_HOURS ?? "24", 10),
+    nudgeCheckIntervalMs: parseInt(process.env.NUDGE_CHECK_INTERVAL_MS ?? "3600000", 10),
   };
 }
