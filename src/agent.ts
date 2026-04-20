@@ -1,9 +1,10 @@
 import { IMessageSDK, type Message } from "@photon-ai/imessage-kit";
 import type { ReflectConfig } from "./types/index.js";
-import { LLMClient } from "./llm/client.js";
+import { LLMClient, RateLimitError } from "./llm/client.js";
 import { EmbeddingClient } from "./memory/embeddings.js";
 import { Store } from "./memory/store.js";
 import { Retrieval } from "./memory/retrieval.js";
+import { NudgeScheduler } from "./nudge.js";
 import { parseCommand } from "./commands/index.js";
 import { handleLog } from "./commands/log.js";
 import { handleReflect } from "./commands/reflect.js";
@@ -23,6 +24,7 @@ export class ReflectAgent {
   private retrieval: Retrieval;
   private config: ReflectConfig;
   private processedIds = new Set<string>();
+  private nudger: NudgeScheduler;
 
   constructor(config: ReflectConfig) {
     this.config = config;
@@ -38,6 +40,7 @@ export class ReflectAgent {
     this.store = new Store(config);
     this.llm = new LLMClient(config);
     this.embedder = new EmbeddingClient(config);
+    this.nudger = new NudgeScheduler(config.nudgeThresholdHours, config.debug);
     this.retrieval = new Retrieval(this.store, this.embedder, config.debug);
   }
 
@@ -63,9 +66,18 @@ export class ReflectAgent {
 
     log.success("Reflect is live. Watching for messages...");
 
+    // start proactive nudge scheduler if enabled
+    if (this.config.nudgeEnabled) {
+      if (this.config.watcherPhone) {
+        this.nudger.registerSender(this.config.watcherPhone);
+      }
+      this.nudger.start(this.sdk, this.config.nudgeCheckIntervalMs);
+    }
+
     // graceful shutdown
     const cleanup = async () => {
       log.info("Shutting down...");
+      this.nudger.stop();
       this.sdk.stopWatching();
       this.store.close();
       await this.sdk.close();
@@ -105,11 +117,26 @@ export class ReflectAgent {
     const text = msg.text.trim();
     log.incoming(msg.sender, text);
 
+    // record activity for nudge scheduler
+    this.nudger.recordActivity(msg.sender);
+
     try {
       const reply = await this.processText(text);
       await this.sdk.send(msg.sender, reply);
       log.success(`Replied to ${msg.sender}: ${reply.slice(0, 60)}...`);
     } catch (err) {
+      if (err instanceof RateLimitError) {
+        log.warn(`Rate limited — notifying ${msg.sender}`);
+        try {
+          await this.sdk.send(
+            msg.sender,
+            "I'm thinking too fast. Try again in a minute."
+          );
+        } catch {
+          // silent fail
+        }
+        return;
+      }
       log.error(`Failed to process "${text.slice(0, 40)}": ${err}`);
       try {
         await this.sdk.send(

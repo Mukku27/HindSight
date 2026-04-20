@@ -79,4 +79,7 @@ export interface ReflectConfig {
   watcherPhone?: string;
   pollInterval: number;
   embeddingDimensions: number;
+  nudgeEnabled: boolean;
+  nudgeThresholdHours: number;
+  nudgeCheckIntervalMs: number;
 }
