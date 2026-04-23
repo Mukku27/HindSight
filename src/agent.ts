@@ -46,17 +46,19 @@ export class ReflectAgent {
 
   async start() {
     log.info("Starting Reflect agent...");
-    log.info(`Database: ${this.config.dbPath}`);
+    await this.store.init();
+    log.info(`Database: Neon (${redactDatabaseHost(this.config.databaseUrl)})`);
     log.info(`LLM: Groq (${this.config.groqModel})`);
     log.info(`Embeddings: Gemini (${this.config.embeddingModel})`);
-    log.info(`Entries in DB: ${this.store.count()}`);
+    const entryCount = await this.store.count();
+    log.info(`Entries in DB: ${entryCount}`);
 
     if (this.config.watcherPhone) {
       log.info(`Filtering: only messages from ${this.config.watcherPhone}`);
     }
 
     await this.sdk.startWatching({
-      onNewMessage: async (msg: Message) => {
+      onMessage: async (msg: Message) => {
         await this.handleMessage(msg);
       },
       onError: (error) => {
@@ -79,7 +81,7 @@ export class ReflectAgent {
       log.info("Shutting down...");
       this.nudger.stop();
       this.sdk.stopWatching();
-      this.store.close();
+      await this.store.close();
       await this.sdk.close();
       log.success("Goodbye.");
       process.exit(0);
@@ -184,5 +186,13 @@ export class ReflectAgent {
 
   getStore(): Store {
     return this.store;
+  }
+}
+
+function redactDatabaseHost(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "configured";
   }
 }

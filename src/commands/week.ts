@@ -8,7 +8,7 @@ export async function handleWeek(
   llm: LLMClient
 ): Promise<string> {
   const weekAgo = daysAgo(7);
-  const entries = store.getSince(weekAgo, 50);
+  const entries = await store.getSince(weekAgo, 50);
 
   if (entries.length === 0) {
     return "No entries this week yet. Start logging and check back in a few days.";

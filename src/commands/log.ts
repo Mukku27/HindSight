@@ -59,9 +59,9 @@ export async function handleLog(
     embedding,
   };
 
-  const saved = store.insert(entry);
+  const saved = await store.insert(entry);
   const emoji = CATEGORY_EMOJI[saved.category] ?? "📝";
-  const count = store.count();
+  const count = await store.count();
   const tagStr = saved.tags.slice(0, 3).join(", ");
 
   return `${emoji} Logged as ${saved.category}. Tags: ${tagStr}. (Entry #${count})`;

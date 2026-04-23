@@ -28,7 +28,7 @@ export type Sentiment = "positive" | "negative" | "neutral" | "mixed";
 export interface EntryRow {
   id: string;
   text: string;
-  timestamp: number;
+  timestamp: number | string;
   date_str: string;
   category: string;
   sentiment: string;
@@ -74,7 +74,7 @@ export interface ReflectConfig {
   geminiApiKey: string;
   groqModel: string;
   embeddingModel: string;
-  dbPath: string;
+  databaseUrl: string;
   debug: boolean;
   watcherPhone?: string;
   pollInterval: number;

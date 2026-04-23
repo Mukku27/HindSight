@@ -7,7 +7,7 @@ export async function handleReflect(
   store: Store,
   llm: LLMClient
 ): Promise<string> {
-  const entries = store.getRecent(15);
+  const entries = await store.getRecent(15);
 
   if (entries.length === 0) {
     return "Nothing to reflect on yet. Text me some thoughts first and I'll find the patterns.";

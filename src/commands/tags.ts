@@ -1,7 +1,7 @@
 import { Store } from "../memory/store.js";
 
-export function handleTags(store: Store): string {
-  const tagCounts = store.getTagCounts();
+export async function handleTags(store: Store): Promise<string> {
+  const tagCounts = await store.getTagCounts();
 
   if (tagCounts.size === 0) {
     return "No tags yet. Start logging entries to build your tag cloud.";
