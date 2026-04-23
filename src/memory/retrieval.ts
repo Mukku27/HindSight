@@ -16,7 +16,7 @@ export class Retrieval {
 
   async semanticSearch(query: string, topK: number = 5): Promise<Entry[]> {
     const queryEmbedding = await this.embedder.embed(query);
-    const entries = this.store.getAllWithEmbeddings();
+    const entries = await this.store.getAllWithEmbeddings();
 
     if (entries.length === 0) return [];
 

@@ -23,15 +23,16 @@ const SAMPLE_ENTRIES = [
   { text: "Need to focus more on documentation. The README is the first thing they see.", category: "thought", sentiment: "neutral", tags: ["docs", "presentation", "priority"], daysBack: 0 },
 ];
 
-function seed() {
+async function seed() {
   const config = loadConfig();
   const store = new Store(config);
+  await store.init();
 
   console.log("Seeding database with sample entries...\n");
 
   for (const entry of SAMPLE_ENTRIES) {
     const ts = daysAgo(entry.daysBack) + Math.random() * 3_600_000;
-    store.insert({
+    await store.insert({
       text: entry.text,
       timestamp: ts,
       date_str: formatDate(ts),
@@ -42,8 +43,12 @@ function seed() {
     console.log(`  [${entry.category}] ${entry.text.slice(0, 60)}...`);
   }
 
-  console.log(`\nSeeded ${SAMPLE_ENTRIES.length} entries. Total: ${store.count()}`);
-  store.close();
+  const total = await store.count();
+  console.log(`\nSeeded ${SAMPLE_ENTRIES.length} entries. Total: ${total}`);
+  await store.close();
 }
 
-seed();
+seed().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

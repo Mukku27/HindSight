@@ -1,9 +1,9 @@
 import type { ReflectConfig } from "../types/index.js";
-import { resolve } from "path";
 
 export function loadConfig(): ReflectConfig {
   const groqApiKey = process.env.GROQ_API_KEY ?? "";
   const geminiApiKey = process.env.GEMINI_API_KEY ?? "";
+  const databaseUrl = process.env.DATABASE_URL ?? "";
 
   if (!groqApiKey) {
     console.error("GROQ_API_KEY is required. Get one free at https://console.groq.com");
@@ -15,6 +15,13 @@ export function loadConfig(): ReflectConfig {
     process.exit(1);
   }
 
+  if (!databaseUrl) {
+    console.error(
+      "DATABASE_URL is required. Create a free Neon project at https://neon.tech and use the pooled connection string."
+    );
+    process.exit(1);
+  }
+
   const watcherPhone = process.env.WATCHER_PHONE;
 
   return {
@@ -22,7 +29,7 @@ export function loadConfig(): ReflectConfig {
     geminiApiKey,
     groqModel: process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile",
     embeddingModel: process.env.EMBEDDING_MODEL ?? "gemini-embedding-001",
-    dbPath: resolve(process.env.DB_PATH ?? "./data/reflect.db"),
+    databaseUrl,
     debug: process.env.DEBUG === "true",
     watcherPhone,
     pollInterval: parseInt(process.env.POLL_INTERVAL ?? "2000", 10),

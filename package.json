@@ -8,9 +8,10 @@
     "dev": "bun run --watch src/index.ts",
     "seed": "bun run examples/seed.ts",
     "demo": "bun run examples/demo.ts",
-    "reset": "rm -f data/reflect.db && echo 'Database reset.'"
+    "migrate:sqlite": "bun run scripts/migrate-sqlite-to-neon.ts"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.1.0",
     "@photon-ai/imessage-kit": "^2.1.2"
   },
   "devDependencies": {

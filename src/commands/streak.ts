@@ -1,9 +1,9 @@
 import { Store } from "../memory/store.js";
 import { streakDays } from "../utils/time.js";
 
-export function handleStreak(store: Store): string {
-  const timestamps = store.getAllTimestamps();
-  const total = store.count();
+export async function handleStreak(store: Store): Promise<string> {
+  const timestamps = await store.getAllTimestamps();
+  const total = await store.count();
 
   if (total === 0) {
     return "No entries yet. Text me a thought to start your streak.";

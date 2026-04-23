@@ -16,6 +16,8 @@ async function demo() {
     }
   })(config);
 
+  await agent.getStore().init();
+
   console.log("\n--- Reflect Demo ---\n");
 
   const inputs = [

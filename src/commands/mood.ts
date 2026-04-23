@@ -8,7 +8,7 @@ export async function handleMood(
   llm: LLMClient
 ): Promise<string> {
   const twoWeeksAgo = daysAgo(14);
-  const entries = store.getSince(twoWeeksAgo, 50);
+  const entries = await store.getSince(twoWeeksAgo, 50);
 
   if (entries.length < 3) {
     return "Need more entries to read your mood arc. Keep logging for a few days.";

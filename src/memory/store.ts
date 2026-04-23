@@ -1,75 +1,72 @@
-import { Database } from "bun:sqlite";
+import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { randomUUID } from "crypto";
 import type { Entry, EntryRow, EntryCategory, Sentiment, ReflectConfig } from "../types/index.js";
 import { log } from "../utils/logger.js";
 
+type Sql = NeonQueryFunction<false, false>;
+
 export class Store {
-  private db: Database;
+  private sql: Sql;
   private debug: boolean;
+  private initialized = false;
 
   constructor(config: ReflectConfig) {
     this.debug = config.debug;
-    this.db = new Database(config.dbPath, { create: true });
-    this.db.run("PRAGMA journal_mode = WAL");
-    this.db.run("PRAGMA foreign_keys = ON");
-    this.migrate();
-    log.debug(`Database opened at ${config.dbPath}`, this.debug);
+    this.sql = neon(config.databaseUrl);
+    log.debug("Neon client created", this.debug);
   }
 
-  private migrate() {
-    this.db.run(`
+  async init(): Promise<void> {
+    if (this.initialized) return;
+    await this.migrate();
+    this.initialized = true;
+  }
+
+  private async migrate(): Promise<void> {
+    await this.sql`
       CREATE TABLE IF NOT EXISTS entries (
         id TEXT PRIMARY KEY,
         text TEXT NOT NULL,
-        timestamp INTEGER NOT NULL,
+        timestamp BIGINT NOT NULL,
         date_str TEXT NOT NULL,
         category TEXT NOT NULL DEFAULT 'general',
         sentiment TEXT NOT NULL DEFAULT 'neutral',
         tags TEXT NOT NULL DEFAULT '[]',
         embedding TEXT
       )
-    `);
+    `;
 
-    this.db.run(`
+    await this.sql`
       CREATE INDEX IF NOT EXISTS idx_entries_timestamp ON entries(timestamp DESC)
-    `);
+    `;
 
-    this.db.run(`
+    await this.sql`
       CREATE INDEX IF NOT EXISTS idx_entries_category ON entries(category)
-    `);
+    `;
 
     log.debug("Database migrated", this.debug);
   }
 
   // ─── Write ──────────────────────────────────────────────
 
-  insert(entry: Omit<Entry, "id">): Entry {
+  async insert(entry: Omit<Entry, "id">): Promise<Entry> {
     const id = randomUUID().slice(0, 8);
-    const row = {
-      id,
-      text: entry.text,
-      timestamp: entry.timestamp,
-      date_str: entry.date_str,
-      category: entry.category,
-      sentiment: entry.sentiment,
-      tags: JSON.stringify(entry.tags),
-      embedding: entry.embedding ? JSON.stringify(entry.embedding) : null,
-    };
+    const tagsJson = JSON.stringify(entry.tags);
+    const embeddingJson = entry.embedding ? JSON.stringify(entry.embedding) : null;
 
-    this.db.run(
-      `INSERT INTO entries (id, text, timestamp, date_str, category, sentiment, tags, embedding)
-       VALUES ($id, $text, $timestamp, $date_str, $category, $sentiment, $tags, $embedding)`,
-      {
-        $id: row.id,
-        $text: row.text,
-        $timestamp: row.timestamp,
-        $date_str: row.date_str,
-        $category: row.category,
-        $sentiment: row.sentiment,
-        $tags: row.tags,
-        $embedding: row.embedding,
-      }
-    );
+    await this.sql`
+      INSERT INTO entries (id, text, timestamp, date_str, category, sentiment, tags, embedding)
+      VALUES (
+        ${id},
+        ${entry.text},
+        ${entry.timestamp},
+        ${entry.date_str},
+        ${entry.category},
+        ${entry.sentiment},
+        ${tagsJson},
+        ${embeddingJson}
+      )
+    `;
 
     log.debug(`Inserted entry ${id}: "${entry.text.slice(0, 40)}..."`, this.debug);
     return { ...entry, id };
@@ -77,69 +74,61 @@ export class Store {
 
   // ─── Read ───────────────────────────────────────────────
 
-  getRecent(limit: number = 20): Entry[] {
-    const rows = this.db
-      .query<EntryRow, []>(
-        `SELECT * FROM entries ORDER BY timestamp DESC LIMIT ${limit}`
-      )
-      .all();
-    return rows.map(this.rowToEntry);
+  async getRecent(limit: number = 20): Promise<Entry[]> {
+    const rows = (await this.sql`
+      SELECT * FROM entries ORDER BY timestamp DESC LIMIT ${limit}
+    `) as EntryRow[];
+    return rows.map(rowToEntry);
   }
 
-  getSince(since: number, limit: number = 100): Entry[] {
-    const rows = this.db
-      .query<EntryRow, [number]>(
-        `SELECT * FROM entries WHERE timestamp >= ? ORDER BY timestamp DESC LIMIT ${limit}`
-      )
-      .all(since);
-    return rows.map(this.rowToEntry);
+  async getSince(since: number, limit: number = 100): Promise<Entry[]> {
+    const rows = (await this.sql`
+      SELECT * FROM entries WHERE timestamp >= ${since}
+      ORDER BY timestamp DESC LIMIT ${limit}
+    `) as EntryRow[];
+    return rows.map(rowToEntry);
   }
 
-  getByCategory(category: EntryCategory, limit: number = 20): Entry[] {
-    const rows = this.db
-      .query<EntryRow, [string]>(
-        `SELECT * FROM entries WHERE category = ? ORDER BY timestamp DESC LIMIT ${limit}`
-      )
-      .all(category);
-    return rows.map(this.rowToEntry);
+  async getByCategory(category: EntryCategory, limit: number = 20): Promise<Entry[]> {
+    const rows = (await this.sql`
+      SELECT * FROM entries WHERE category = ${category}
+      ORDER BY timestamp DESC LIMIT ${limit}
+    `) as EntryRow[];
+    return rows.map(rowToEntry);
   }
 
-  searchText(query: string, limit: number = 10): Entry[] {
-    const rows = this.db
-      .query<EntryRow, [string]>(
-        `SELECT * FROM entries WHERE text LIKE ? ORDER BY timestamp DESC LIMIT ${limit}`
-      )
-      .all(`%${query}%`);
-    return rows.map(this.rowToEntry);
+  async searchText(query: string, limit: number = 10): Promise<Entry[]> {
+    const pattern = `%${query}%`;
+    const rows = (await this.sql`
+      SELECT * FROM entries WHERE text ILIKE ${pattern}
+      ORDER BY timestamp DESC LIMIT ${limit}
+    `) as EntryRow[];
+    return rows.map(rowToEntry);
   }
 
-  getAllWithEmbeddings(): Entry[] {
-    const rows = this.db
-      .query<EntryRow, []>(
-        `SELECT * FROM entries WHERE embedding IS NOT NULL ORDER BY timestamp DESC`
-      )
-      .all();
-    return rows.map(this.rowToEntry);
+  async getAllWithEmbeddings(): Promise<Entry[]> {
+    const rows = (await this.sql`
+      SELECT * FROM entries WHERE embedding IS NOT NULL ORDER BY timestamp DESC
+    `) as EntryRow[];
+    return rows.map(rowToEntry);
   }
 
-  getAllTimestamps(): number[] {
-    const rows = this.db
-      .query<{ timestamp: number }, []>(
-        `SELECT timestamp FROM entries ORDER BY timestamp ASC`
-      )
-      .all();
-    return rows.map((r) => r.timestamp);
+  async getAllTimestamps(): Promise<number[]> {
+    const rows = (await this.sql`
+      SELECT timestamp FROM entries ORDER BY timestamp ASC
+    `) as { timestamp: number | string }[];
+    return rows.map((r) => Number(r.timestamp));
   }
 
-  count(): number {
-    const row = this.db
-      .query<{ count: number }, []>(`SELECT COUNT(*) as count FROM entries`)
-      .get();
-    return row?.count ?? 0;
+  async count(): Promise<number> {
+    const rows = (await this.sql`
+      SELECT COUNT(*)::int AS count FROM entries
+    `) as { count: number }[];
+    return rows[0]?.count ?? 0;
   }
 
-  getTagCounts(): Map<string, number> {
-    const entries = this.getRecent(200);
+  async getTagCounts(): Promise<Map<string, number>> {
+    const entries = await this.getRecent(200);
     const tagMap = new Map<string, number>();
     for (const entry of entries) {
       for (const tag of entry.tags) {
@@ -149,23 +138,20 @@ export class Store {
     return tagMap;
   }
 
-  // ─── Helpers ────────────────────────────────────────────
-
-  private rowToEntry(row: EntryRow): Entry {
-    return {
-      id: row.id,
-      text: row.text,
-      timestamp: row.timestamp,
-      date_str: row.date_str,
-      category: row.category as EntryCategory,
-      sentiment: row.sentiment as Sentiment,
-      tags: JSON.parse(row.tags),
-      embedding: row.embedding ? JSON.parse(row.embedding) : undefined,
-    };
+  async close(): Promise<void> {
+    log.debug("Neon client released (no-op)", this.debug);
   }
+}
 
-  close() {
-    this.db.close();
-    log.debug("Database closed", this.debug);
-  }
+function rowToEntry(row: EntryRow): Entry {
+  return {
+    id: row.id,
+    text: row.text,
+    timestamp: typeof row.timestamp === "string" ? Number(row.timestamp) : row.timestamp,
+    date_str: row.date_str,
+    category: row.category as EntryCategory,
+    sentiment: row.sentiment as Sentiment,
+    tags: JSON.parse(row.tags),
+    embedding: row.embedding ? JSON.parse(row.embedding) : undefined,
+  };
 }
