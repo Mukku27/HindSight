@@ -1,9 +1,13 @@
-import type { TextModel } from "../llm/types.js";
 import { WEEKLY_SYSTEM } from "../llm/prompts.js";
+import type { TextModel } from "../llm/types.js";
 import type { JournalStore } from "../memory/store.js";
 import { daysAgo, relativeTime } from "../utils/time.js";
 
-export async function handleWeek(sender: string, store: JournalStore, llm: TextModel): Promise<string> {
+export async function handleWeek(
+  sender: string,
+  store: JournalStore,
+  llm: TextModel,
+): Promise<string> {
   const entries = await store.getSince(sender, daysAgo(7), 50);
 
   if (entries.length === 0) {
@@ -21,7 +25,9 @@ export async function handleWeek(sender: string, store: JournalStore, llm: TextM
   const entriesText = entries
     .map((entry) => `[${relativeTime(entry.timestamp)} | ${entry.category}] ${entry.text}`)
     .join("\n");
-  const sentiment = [...sentimentCount.entries()].map(([name, count]) => `${name}:${count}`).join(", ");
+  const sentiment = [...sentimentCount.entries()]
+    .map(([name, count]) => `${name}:${count}`)
+    .join(", ");
 
   const summary = await llm.complete(
     WEEKLY_SYSTEM,

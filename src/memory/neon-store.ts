@@ -1,10 +1,16 @@
-import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
+import { type NeonQueryFunction, neon } from "@neondatabase/serverless";
 import type { Entry, EntryCategory, EntryRow, ReflectConfig } from "../types/index.js";
-import { escapeLike } from "../utils/text.js";
 import { log } from "../utils/logger.js";
 import { redactSecrets } from "../utils/redact.js";
-import { newEntryId, rowToEntry, type JournalStore, type ScoredEntry } from "./store.js";
-import { VECTOR_DIMENSIONS, toVectorLiteral, vectorLiteralFromStored } from "./vector.js";
+import { escapeLike } from "../utils/text.js";
+import {
+  type JournalStore,
+  newEntryId,
+  rowToEntry,
+  type ScoredEntry,
+  type SenderActivity,
+} from "./store.js";
+import { toVectorLiteral, VECTOR_DIMENSIONS, vectorLiteralFromStored } from "./vector.js";
 
 type Sql = NeonQueryFunction<false, false>;
 
@@ -183,6 +189,30 @@ export class NeonStore implements JournalStore {
     return tagMap;
   }
 
+  async getActivity(sender: string): Promise<SenderActivity | null> {
+    const rows = (await this.sql`
+      SELECT last_seen, last_nudged
+      FROM sender_activity
+      WHERE sender = ${sender}
+    `) as Array<{ last_seen: number | string; last_nudged: number | string | null }>;
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      lastSeen: Number(row.last_seen),
+      lastNudged: row.last_nudged === null ? null : Number(row.last_nudged),
+    };
+  }
+
+  async saveActivity(sender: string, activity: SenderActivity): Promise<void> {
+    await this.sql`
+      INSERT INTO sender_activity (sender, last_seen, last_nudged)
+      VALUES (${sender}, ${activity.lastSeen}, ${activity.lastNudged})
+      ON CONFLICT (sender) DO UPDATE SET
+        last_seen = EXCLUDED.last_seen,
+        last_nudged = EXCLUDED.last_nudged
+    `;
+  }
+
   async close(): Promise<void> {
     log.debug("Neon client released", this.debug);
   }
@@ -231,6 +261,13 @@ export async function migrateSchema(
   await sql`CREATE INDEX IF NOT EXISTS idx_entries_category ON entries(category)`;
   await sql`
     CREATE INDEX IF NOT EXISTS idx_entries_sender_timestamp ON entries(sender, timestamp DESC)
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS sender_activity (
+      sender TEXT PRIMARY KEY,
+      last_seen BIGINT NOT NULL,
+      last_nudged BIGINT
+    )
   `;
 
   try {

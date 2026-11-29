@@ -1,22 +1,22 @@
-import type { ReflectConfig } from "./types/index.js";
+import { handleHelp } from "./commands/help.js";
+import { parseCommand } from "./commands/index.js";
+import { handleLog } from "./commands/log.js";
+import { handleMood } from "./commands/mood.js";
+import { handleReflect } from "./commands/reflect.js";
+import { handleSearch } from "./commands/search.js";
+import { handleStreak } from "./commands/streak.js";
+import { handleTags } from "./commands/tags.js";
+import { handleWeek } from "./commands/week.js";
 import { RateLimitError } from "./llm/client.js";
 import type { TextModel } from "./llm/types.js";
 import type { Embedder } from "./memory/embeddings.js";
-import type { JournalStore } from "./memory/store.js";
 import type { Retrieval } from "./memory/retrieval.js";
+import type { JournalStore } from "./memory/store.js";
 import { rememberId } from "./messaging/dedupe.js";
 import { rejectReason } from "./messaging/policy.js";
 import type { InboundMessage, Messenger } from "./messaging/types.js";
 import { NudgeScheduler } from "./nudge.js";
-import { parseCommand } from "./commands/index.js";
-import { handleLog } from "./commands/log.js";
-import { handleReflect } from "./commands/reflect.js";
-import { handleWeek } from "./commands/week.js";
-import { handleSearch } from "./commands/search.js";
-import { handleMood } from "./commands/mood.js";
-import { handleStreak } from "./commands/streak.js";
-import { handleTags } from "./commands/tags.js";
-import { handleHelp } from "./commands/help.js";
+import type { ReflectConfig } from "./types/index.js";
 import { log } from "./utils/logger.js";
 import { redactAddress } from "./utils/phone.js";
 import { redactSecrets } from "./utils/redact.js";
@@ -46,7 +46,12 @@ export class ReflectAgent {
     this.llm = deps.llm;
     this.embedder = deps.embedder;
     this.retrieval = deps.retrieval;
-    this.nudger = new NudgeScheduler(deps.config.nudgeThresholdHours, deps.config.debug);
+    this.nudger = new NudgeScheduler(
+      deps.store,
+      deps.config.nudgeThresholdHours,
+      deps.config.debug,
+      deps.config.nudgeEnabled,
+    );
   }
 
   async start(messenger: Messenger): Promise<void> {
@@ -73,6 +78,7 @@ export class ReflectAgent {
     log.success("Reflect is live. Watching for messages.");
 
     if (this.config.nudgeEnabled) {
+      if (this.config.watcherPhone) await this.nudger.restore(this.config.watcherPhone);
       this.nudger.start(messenger, this.config.nudgeCheckIntervalMs);
     }
 
@@ -113,7 +119,7 @@ export class ReflectAgent {
     log.incoming(redactAddress(message.sender), summary);
     log.debug(text.slice(0, 80), this.config.debug);
 
-    this.nudger.recordActivity(message.sender);
+    await this.nudger.recordActivity(message.sender);
     const reply = clampReply(await this.processText(text, message.sender));
     log.success(`Replied to ${redactAddress(message.sender)} (${reply.length} chars)`);
     return reply;
@@ -173,7 +179,11 @@ export class ReflectAgent {
 
   private safeError(err: unknown): string {
     const message = err instanceof Error ? err.message : String(err);
-    return redactSecrets(message, [this.config.databaseUrl, this.config.groqApiKey, this.config.geminiApiKey]);
+    return redactSecrets(message, [
+      this.config.databaseUrl,
+      this.config.groqApiKey,
+      this.config.geminiApiKey,
+    ]);
   }
 }
 

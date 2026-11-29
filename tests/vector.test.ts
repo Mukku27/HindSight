@@ -6,7 +6,9 @@ describe("pgvector literals", () => {
     const values = Array.from({ length: 768 }, (_, index) => (index === 0 ? 0.25 : 0));
     expect(toVectorLiteral(values)).toBe(`[${values.join(",")}]`);
     expect(() => toVectorLiteral([1, 2, 3])).toThrow(/768/);
-    expect(() => toVectorLiteral(Array.from({ length: 768 }, () => Number.NaN))).toThrow(/non-finite/);
+    expect(() => toVectorLiteral(Array.from({ length: 768 }, () => Number.NaN))).toThrow(
+      /non-finite/,
+    );
   });
 
   test("reads a legacy JSON embedding and ignores a short one", () => {

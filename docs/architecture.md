@@ -90,3 +90,7 @@ That path is what `bun test` and `bun run demo` exercise. It is not a substitute
 - Log the message body at info level. Debug mode keeps a short prefix.
 
 Phone numbers in logs keep the last two digits. Connection strings and API keys are stripped from error text when they match the configured values.
+
+Groq and Gemini calls retry timeouts, 429s, and 5xx responses with a short backoff. A 4xx other than 408 or 429 is returned immediately.
+
+When nudges are enabled, each sender's last message time and last nudge time are stored in `sender_activity`. A restart restores that row for `WATCHER_PHONE` and can send the check-in on startup if the silence threshold has already passed. The scheduler does not invent a last-seen time for someone it has never heard from.

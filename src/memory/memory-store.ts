@@ -1,11 +1,12 @@
 import type { Entry, EntryCategory } from "../types/index.js";
 import { cosineSimilarity } from "./embeddings.js";
-import { newEntryId, type JournalStore, type ScoredEntry } from "./store.js";
+import { type JournalStore, newEntryId, type ScoredEntry, type SenderActivity } from "./store.js";
 
 type StoredEntry = Entry & { seq: number };
 
 export class MemoryStore implements JournalStore {
   private entries: StoredEntry[] = [];
+  private activity = new Map<string, SenderActivity>();
   private nextSeq = 1;
   private initialized = false;
 
@@ -96,6 +97,17 @@ export class MemoryStore implements JournalStore {
       for (const tag of entry.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
     }
     return counts;
+  }
+
+  async getActivity(sender: string): Promise<SenderActivity | null> {
+    this.assertReady();
+    const saved = this.activity.get(sender);
+    return saved ? { ...saved } : null;
+  }
+
+  async saveActivity(sender: string, activity: SenderActivity): Promise<void> {
+    this.assertReady();
+    this.activity.set(sender, { ...activity });
   }
 
   async close(): Promise<void> {

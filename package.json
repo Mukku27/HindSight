@@ -12,13 +12,16 @@
     "migrate:sqlite": "bun run scripts/migrate-sqlite-to-neon.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "check": "tsc --noEmit && bun test"
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "tsc --noEmit && biome check . && bun test"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
     "@photon-ai/imessage-kit": "^2.1.2"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
     "@types/bun": "latest",
     "typescript": "^5.3.0"
   },

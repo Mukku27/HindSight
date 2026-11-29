@@ -1,3 +1,4 @@
+import type { JournalStore, SenderActivity } from "./memory/store.js";
 import type { Messenger } from "./messaging/types.js";
 import { log } from "./utils/logger.js";
 import { redactAddress } from "./utils/phone.js";
@@ -16,7 +17,8 @@ export function shouldSendNudge(args: {
   thresholdMs: number;
 }): boolean {
   const quietFor = args.now - args.lastSeenAt;
-  const sinceNudge = args.lastNudgedAt === null ? Number.POSITIVE_INFINITY : args.now - args.lastNudgedAt;
+  const sinceNudge =
+    args.lastNudgedAt === null ? Number.POSITIVE_INFINITY : args.now - args.lastNudgedAt;
   return quietFor >= args.thresholdMs && sinceNudge >= args.thresholdMs;
 }
 
@@ -27,20 +29,36 @@ export class NudgeScheduler {
   private nudgeThresholdMs: number;
   private debug: boolean;
 
-  constructor(nudgeThresholdHours = 24, debug = false) {
+  constructor(
+    private store: JournalStore,
+    nudgeThresholdHours = 24,
+    debug = false,
+    private persist = false,
+  ) {
     this.nudgeThresholdMs = nudgeThresholdHours * 60 * 60 * 1000;
     this.debug = debug;
   }
 
-  recordActivity(sender: string, at = Date.now()): void {
+  async recordActivity(sender: string, at = Date.now()): Promise<void> {
     this.lastSeen.set(sender, at);
     log.debug(`Nudge activity for ${redactAddress(sender)}`, this.debug);
+    if (!this.persist) return;
+    await this.store.saveActivity(sender, {
+      lastSeen: at,
+      lastNudged: this.lastNudged.get(sender) ?? null,
+    });
   }
 
   /** Restore a sender from stored history. Does not invent silence. */
-  remember(sender: string, lastSeenAt: number, lastNudgedAt?: number): void {
-    this.lastSeen.set(sender, lastSeenAt);
-    if (lastNudgedAt !== undefined) this.lastNudged.set(sender, lastNudgedAt);
+  async restore(sender: string): Promise<void> {
+    const saved = await this.store.getActivity(sender);
+    if (!saved) return;
+    this.remember(sender, saved);
+  }
+
+  remember(sender: string, activity: SenderActivity): void {
+    this.lastSeen.set(sender, activity.lastSeen);
+    if (activity.lastNudged !== null) this.lastNudged.set(sender, activity.lastNudged);
   }
 
   start(messenger: Messenger, checkIntervalMs = 3_600_000): void {
@@ -49,6 +67,7 @@ export class NudgeScheduler {
     this.timer = setInterval(() => {
       void this.checkAndNudge(messenger);
     }, checkIntervalMs);
+    void this.checkAndNudge(messenger);
 
     log.info(
       `Nudge scheduler active — every ${Math.round(checkIntervalMs / 60_000)}m, threshold ${Math.round(this.nudgeThresholdMs / 3_600_000)}h`,
@@ -69,13 +88,19 @@ export class NudgeScheduler {
         continue;
       }
 
-      const msg = NUDGE_MESSAGES[Math.floor(Math.random() * NUDGE_MESSAGES.length)] ?? NUDGE_MESSAGES[0];
+      const msg =
+        NUDGE_MESSAGES[Math.floor(Math.random() * NUDGE_MESSAGES.length)] ?? NUDGE_MESSAGES[0];
       try {
         await messenger.send(sender, msg ?? "What's on your mind?");
         this.lastNudged.set(sender, now);
+        if (this.persist) {
+          await this.store.saveActivity(sender, { lastSeen: lastSeenAt, lastNudged: now });
+        }
         log.success(`Nudge sent to ${redactAddress(sender)}`);
       } catch (err) {
-        log.error(`Failed to send nudge to ${redactAddress(sender)}: ${err instanceof Error ? err.message : err}`);
+        log.error(
+          `Failed to send nudge to ${redactAddress(sender)}: ${err instanceof Error ? err.message : err}`,
+        );
       }
     }
   }

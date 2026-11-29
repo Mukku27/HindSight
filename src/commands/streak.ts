@@ -18,7 +18,17 @@ export async function handleStreak(sender: string, store: JournalStore): Promise
   const uniqueDays = new Set(timestamps.map((ts) => localDay(ts))).size;
 
   const streakEmoji =
-    streak >= 30 ? "🔥🔥🔥" : streak >= 14 ? "🔥🔥" : streak >= 7 ? "🔥" : streak >= 3 ? "✨" : streak >= 1 ? "👍" : "💤";
+    streak >= 30
+      ? "🔥🔥🔥"
+      : streak >= 14
+        ? "🔥🔥"
+        : streak >= 7
+          ? "🔥"
+          : streak >= 3
+            ? "✨"
+            : streak >= 1
+              ? "👍"
+              : "💤";
 
   const dayLabel = uniqueDays === 1 ? "day" : "days";
   return [

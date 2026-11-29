@@ -17,12 +17,17 @@ export function toVectorLiteral(values: number[]): string {
 }
 
 /** Parse a JSON embedding stored by the previous text column. Returns null when it cannot be a vector. */
-export function vectorLiteralFromStored(raw: string | null): { literal: string; model: string } | null {
+export function vectorLiteralFromStored(
+  raw: string | null,
+): { literal: string; model: string } | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return null;
-    return { literal: toVectorLiteral(parsed.map((value) => Number(value))), model: LEGACY_EMBEDDING_MODEL };
+    return {
+      literal: toVectorLiteral(parsed.map((value) => Number(value))),
+      model: LEGACY_EMBEDDING_MODEL,
+    };
   } catch {
     return null;
   }

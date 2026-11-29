@@ -6,10 +6,10 @@
  *   bun run demo -- --cloud
  */
 
-import { createAgent } from "../src/runtime.js";
 import { describeRuntime } from "../src/agent.js";
-import { loadConfig } from "../src/utils/config.js";
+import { createAgent } from "../src/runtime.js";
 import type { ReflectConfig } from "../src/types/index.js";
+import { loadConfig } from "../src/utils/config.js";
 
 const INPUTS = [
   "Finally shipped the auth flow after 3 days of debugging. Feels great.",

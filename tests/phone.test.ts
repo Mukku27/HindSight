@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { rememberId } from "../src/messaging/dedupe.js";
+import { rejectReason } from "../src/messaging/policy.js";
+import type { InboundMessage } from "../src/messaging/types.js";
 import { addressesMatch, redactAddress } from "../src/utils/phone.js";
 import { redactSecrets } from "../src/utils/redact.js";
-import { rejectReason } from "../src/messaging/policy.js";
-import { rememberId } from "../src/messaging/dedupe.js";
-import type { InboundMessage } from "../src/messaging/types.js";
 
 function message(overrides: Partial<InboundMessage> = {}): InboundMessage {
   return {
@@ -28,9 +28,11 @@ describe("address policy", () => {
     expect(redactAddress("+15551234500")).toBe("•••00");
     expect(redactAddress("ada@example.com")).toBe("a•••@example.com");
     expect(redactAddress("local")).toBe("local");
-    expect(redactSecrets("failed for postgresql://user:secret@host/db", ["postgresql://user:secret@host/db"])).toBe(
-      "failed for [redacted]",
-    );
+    expect(
+      redactSecrets("failed for postgresql://user:secret@host/db", [
+        "postgresql://user:secret@host/db",
+      ]),
+    ).toBe("failed for [redacted]");
   });
 
   test("drops groups, reactions, self messages, and other senders", () => {

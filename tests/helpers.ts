@@ -1,9 +1,9 @@
-import type { ReflectConfig } from "../src/types/index.js";
 import { ReflectAgent } from "../src/agent.js";
 import { HeuristicModel } from "../src/llm/heuristic.js";
-import { HashEmbedder, type Embedder } from "../src/memory/embeddings.js";
+import { type Embedder, HashEmbedder } from "../src/memory/embeddings.js";
 import { MemoryStore } from "../src/memory/memory-store.js";
 import { Retrieval } from "../src/memory/retrieval.js";
+import type { ReflectConfig } from "../src/types/index.js";
 
 export function testConfig(overrides: Partial<ReflectConfig> = {}): ReflectConfig {
   return {

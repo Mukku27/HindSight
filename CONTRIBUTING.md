@@ -21,7 +21,8 @@ Fill in `GROQ_API_KEY`, `GEMINI_API_KEY`, and a Neon pooled `DATABASE_URL`. The 
 | `bun run migrate:sqlite` | Copy a legacy SQLite file into Neon |
 | `bun test` | Unit tests. No network and no macOS |
 | `bun run typecheck` | `tsc --noEmit` |
-| `bun run check` | Typecheck, then tests |
+| `bun run lint` | Biome |
+| `bun run check` | Typecheck, lint, then tests |
 
 `bun run seed` and `bun run demo -- --cloud` write to the configured database. Plain `bun run demo` does not.
 
@@ -33,8 +34,7 @@ Fill in `GROQ_API_KEY`, `GEMINI_API_KEY`, and a Neon pooled `DATABASE_URL`. The 
 - Match the existing TypeScript style: ES modules, strict types, semicolons, double quotes.
 
 ```bash
-bun test
-bun run typecheck
+bun run check
 ```
 
 ## Pull requests
