@@ -16,7 +16,7 @@ const SAMPLE_ENTRIES = [
   { text: "Really grateful for the feedback from the code review today. Made the PR much better.", category: "gratitude", sentiment: "positive", tags: ["code-review", "team", "feedback"], daysBack: 4 },
   { text: "How do I make the agent feel more human without being uncanny?", category: "question", sentiment: "neutral", tags: ["ai", "ux", "design"], daysBack: 3 },
   { text: "Learned that cosine similarity works surprisingly well with just 768 dimensions.", category: "learning", sentiment: "positive", tags: ["embeddings", "ml", "optimization"], daysBack: 3 },
-  { text: "Goal: submit the Photon residency application by end of week.", category: "goal", sentiment: "positive", tags: ["photon", "application", "deadline"], daysBack: 2 },
+  { text: "Goal: journal every day this week, even if it is a single sentence.", category: "goal", sentiment: "positive", tags: ["habit", "journaling", "consistency"], daysBack: 2 },
   { text: "Stayed up until 3am debugging a race condition. Not sustainable.", category: "frustration", sentiment: "negative", tags: ["debugging", "health", "late-night"], daysBack: 2 },
   { text: "The agent correctly classified 8 out of 8 test entries on the first try.", category: "win", sentiment: "positive", tags: ["testing", "accuracy", "shipping"], daysBack: 1 },
   { text: "What if Reflect could detect burnout patterns before you notice them yourself?", category: "idea", sentiment: "positive", tags: ["idea", "burnout", "health", "ai"], daysBack: 1 },
