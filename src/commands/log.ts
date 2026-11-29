@@ -1,8 +1,9 @@
-import type { ClassificationResult, Entry } from "../types/index.js";
-import { LLMClient } from "../llm/client.js";
+import type { Entry } from "../types/index.js";
+import type { TextModel } from "../llm/types.js";
 import { CLASSIFY_SYSTEM } from "../llm/prompts.js";
-import { EmbeddingClient } from "../memory/embeddings.js";
-import { Store } from "../memory/store.js";
+import { DEFAULT_CLASSIFICATION, sanitizeClassification } from "../llm/validate.js";
+import type { Embedder } from "../memory/embeddings.js";
+import type { JournalStore } from "../memory/store.js";
 import { formatDate } from "../utils/time.js";
 import { log } from "../utils/logger.js";
 
@@ -21,35 +22,29 @@ const CATEGORY_EMOJI: Record<string, string> = {
 
 export async function handleLog(
   text: string,
-  store: Store,
-  llm: LLMClient,
-  embedder: EmbeddingClient
+  sender: string,
+  store: JournalStore,
+  llm: TextModel,
+  embedder: Embedder,
 ): Promise<string> {
-  // skip very short messages
   if (text.length < 3) {
-    return 'Too short to log. Text me a thought, win, idea, or anything on your mind.';
+    return "Too short to log. Text me a thought, win, idea, or anything on your mind.";
   }
 
-  // truncate very long messages for classification (store full text, classify excerpt)
-  const classifyText = text.length > 2000 ? text.slice(0, 2000) + "…" : text;
+  const classifyText = text.length > 2000 ? `${text.slice(0, 2000)}…` : text;
+  const raw = await llm.completeJSON(CLASSIFY_SYSTEM, classifyText, DEFAULT_CLASSIFICATION);
+  const classification = sanitizeClassification(raw);
 
-  // classify the entry
-  const classification = await llm.completeJSON<ClassificationResult>(
-    CLASSIFY_SYSTEM,
-    classifyText,
-    { category: "general", sentiment: "neutral", tags: ["untagged"] }
-  );
-
-  // generate embedding (use same truncated text as classification)
   let embedding: number[] | undefined;
   try {
     embedding = await embedder.embed(classifyText);
   } catch (err) {
-    log.warn(`Embedding failed, storing without vector: ${err}`);
+    log.warn(`Embedding failed, storing without a vector: ${err instanceof Error ? err.message : err}`);
   }
 
   const now = Date.now();
   const entry: Omit<Entry, "id"> = {
+    sender,
     text,
     timestamp: now,
     date_str: formatDate(now),
@@ -61,8 +56,7 @@ export async function handleLog(
 
   const saved = await store.insert(entry);
   const emoji = CATEGORY_EMOJI[saved.category] ?? "📝";
-  const count = await store.count();
+  const count = await store.count(sender);
   const tagStr = saved.tags.slice(0, 3).join(", ");
-
   return `${emoji} Logged as ${saved.category}. Tags: ${tagStr}. (Entry #${count})`;
 }

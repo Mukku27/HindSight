@@ -1,7 +1,6 @@
-// ─── Entry Types ───────────────────────────────────────────
-
 export interface Entry {
   id: string;
+  sender: string;
   text: string;
   timestamp: number;
   date_str: string;
@@ -27,6 +26,7 @@ export type Sentiment = "positive" | "negative" | "neutral" | "mixed";
 
 export interface EntryRow {
   id: string;
+  sender: string;
   text: string;
   timestamp: number | string;
   date_str: string;
@@ -35,8 +35,6 @@ export interface EntryRow {
   tags: string;
   embedding: string | null;
 }
-
-// ─── Command Types ─────────────────────────────────────────
 
 export type CommandName =
   | "reflect"
@@ -53,21 +51,11 @@ export interface ParsedCommand {
   args: string;
 }
 
-// ─── LLM Types ─────────────────────────────────────────────
-
 export interface ClassificationResult {
   category: EntryCategory;
   sentiment: Sentiment;
   tags: string[];
 }
-
-export interface ReflectionResult {
-  patterns: string;
-  connections: string;
-  insight: string;
-}
-
-// ─── Config Types ──────────────────────────────────────────
 
 export interface ReflectConfig {
   groqApiKey: string;

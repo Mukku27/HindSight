@@ -13,20 +13,29 @@ Fill in `GROQ_API_KEY`, `GEMINI_API_KEY`, and a Neon pooled `DATABASE_URL`. The 
 
 | Command | What it does |
 | --- | --- |
-| `bun start` | Watch iMessage and reply |
+| `bun start` | Watch iMessage and reply. Requires keys and `DATABASE_URL`. |
 | `bun run dev` | Same, restarting on file changes |
+| `bun run chat` | REPL. Uses configured providers, or a local in-memory session |
+| `bun run demo` | Scripted offline conversation |
 | `bun run seed` | Insert sample entries into `DATABASE_URL` |
-| `bun run demo` | Run a scripted conversation through the command router |
 | `bun run migrate:sqlite` | Copy a legacy SQLite file into Neon |
+| `bun test` | Unit tests. No network and no macOS |
+| `bun run typecheck` | `tsc --noEmit` |
+| `bun run check` | Typecheck, then tests |
 
-`seed` and `demo` write to the configured database.
+`bun run seed` and `bun run demo -- --cloud` write to the configured database. Plain `bun run demo` does not.
 
 ## Changes
 
-- Keep command handlers focused. Parsing lives in `src/commands/index.ts`. Storage lives in `src/memory/store.ts`.
-- Do not log full journal text, phone numbers, API keys, or connection strings.
+- Command parsing lives in `src/commands/index.ts`. Storage goes through `JournalStore`. iMessage stays inside `src/messaging/imessage.ts`.
+- Do not log full journal text, raw phone numbers, API keys, or connection strings.
 - Do not commit `.env` or a Messages database.
 - Match the existing TypeScript style: ES modules, strict types, semicolons, double quotes.
+
+```bash
+bun test
+bun run typecheck
+```
 
 ## Pull requests
 

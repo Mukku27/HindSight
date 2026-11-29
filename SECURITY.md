@@ -16,7 +16,7 @@ On macOS, Photon imessage-kit opens `~/Library/Messages/chat.db`. That requires 
 
 Set `WATCHER_PHONE` to that number. When the variable is empty, Reflect treats every incoming direct message as a journal entry and replies to the sender.
 
-Group chats are not a supported inbox. Other people's messages should not be written into your journal.
+Group chats are not a supported inbox. The watcher drops them, along with reactions and messages you sent yourself. Other people's messages should not be written into your journal.
 
 ## Data
 

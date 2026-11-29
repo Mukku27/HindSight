@@ -1,51 +1,57 @@
 /**
- * Demo script — tests Reflect's processing pipeline without iMessage.
- * Run: bun run examples/demo.ts
+ * Scripted conversation through the command router.
+ * Offline by default (in-memory store, local model). Pass --cloud to use .env.
+ *
+ *   bun run demo
+ *   bun run demo -- --cloud
  */
 
+import { createAgent } from "../src/runtime.js";
+import { describeRuntime } from "../src/agent.js";
 import { loadConfig } from "../src/utils/config.js";
-import { ReflectAgent } from "../src/agent.js";
+import type { ReflectConfig } from "../src/types/index.js";
+
+const INPUTS = [
+  "Finally shipped the auth flow after 3 days of debugging. Feels great.",
+  "I keep putting off the docs. Need to figure out why.",
+  "Had an idea: what if we used websockets instead of polling for live updates?",
+  "Grateful for the team standup today. Everyone was supportive.",
+  "Frustrated that the CI pipeline keeps failing on the same flaky test.",
+  "Decided to switch the new service from REST to a smaller internal API.",
+  "Learned that 768-dimensional embeddings are enough to find paraphrases.",
+  "reflect",
+  "mood",
+  "search auth",
+  "streak",
+  "tags",
+  "week",
+  "help",
+];
 
 async function demo() {
-  const config = loadConfig();
+  const cloud = process.argv.includes("--cloud");
+  const loaded = loadConfig({ requireSecrets: cloud, requireDatabase: cloud });
+  const config: ReflectConfig = cloud
+    ? loaded
+    : { ...loaded, groqApiKey: "", geminiApiKey: "", databaseUrl: "" };
+  const sender = cloud ? "demo" : "local";
 
-  // override to avoid starting the watcher
-  const agent = new (class extends ReflectAgent {
-    async start() {
-      // no-op, we'll call processText directly
-    }
-  })(config);
+  console.log(`\n--- Reflect demo (${cloud ? "cloud" : "offline"}) ---`);
+  console.log(describeRuntime(config));
+  console.log("");
 
-  await agent.getStore().init();
-
-  console.log("\n--- Reflect Demo ---\n");
-
-  const inputs = [
-    "Finally shipped the auth flow after 3 days of debugging. Feels great.",
-    "I keep procrastinating on writing docs. Need to figure out why.",
-    "Had an idea: what if we used websockets instead of polling for live updates?",
-    "Grateful for the team standup today. Everyone was really supportive.",
-    "Frustrated that the CI pipeline keeps failing on the same flaky test.",
-    "Decided to switch from REST to GraphQL for the new service.",
-    "Learned that Bun's SQLite is way faster than better-sqlite3 for reads.",
-    "reflect",
-    "mood",
-    "search shipping",
-    "streak",
-    "tags",
-    "week",
-  ];
-
-  for (const input of inputs) {
-    console.log(`\n> ${input}`);
-    const reply = await agent.processText(input);
+  const agent = await createAgent(config);
+  for (const input of INPUTS) {
+    console.log(`> ${input}`);
+    const reply = await agent.processText(input, sender);
     console.log(`< ${reply}\n`);
-    // small delay to respect API rate limits
-    await new Promise((r) => setTimeout(r, 1500));
   }
 
-  console.log("\n--- Demo complete ---\n");
-  process.exit(0);
+  await agent.getStore().close();
+  console.log("--- Demo complete ---\n");
 }
 
-demo().catch(console.error);
+demo().catch((err) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});

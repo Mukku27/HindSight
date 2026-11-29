@@ -1,9 +1,12 @@
-import { IMessageSDK, type Message } from "@photon-ai/imessage-kit";
 import type { ReflectConfig } from "./types/index.js";
-import { LLMClient, RateLimitError } from "./llm/client.js";
-import { EmbeddingClient } from "./memory/embeddings.js";
-import { Store } from "./memory/store.js";
-import { Retrieval } from "./memory/retrieval.js";
+import { RateLimitError } from "./llm/client.js";
+import type { TextModel } from "./llm/types.js";
+import type { Embedder } from "./memory/embeddings.js";
+import type { JournalStore } from "./memory/store.js";
+import type { Retrieval } from "./memory/retrieval.js";
+import { rememberId } from "./messaging/dedupe.js";
+import { rejectReason } from "./messaging/policy.js";
+import type { InboundMessage, Messenger } from "./messaging/types.js";
 import { NudgeScheduler } from "./nudge.js";
 import { parseCommand } from "./commands/index.js";
 import { handleLog } from "./commands/log.js";
@@ -15,184 +18,175 @@ import { handleStreak } from "./commands/streak.js";
 import { handleTags } from "./commands/tags.js";
 import { handleHelp } from "./commands/help.js";
 import { log } from "./utils/logger.js";
+import { redactAddress } from "./utils/phone.js";
+import { redactSecrets } from "./utils/redact.js";
+import { clampReply } from "./utils/text.js";
+
+export interface AgentDeps {
+  config: ReflectConfig;
+  store: JournalStore;
+  llm: TextModel;
+  embedder: Embedder;
+  retrieval: Retrieval;
+}
 
 export class ReflectAgent {
-  private sdk: IMessageSDK;
-  private store: Store;
-  private llm: LLMClient;
-  private embedder: EmbeddingClient;
+  private store: JournalStore;
+  private llm: TextModel;
+  private embedder: Embedder;
   private retrieval: Retrieval;
   private config: ReflectConfig;
   private processedIds = new Set<string>();
   private nudger: NudgeScheduler;
+  private shuttingDown = false;
 
-  constructor(config: ReflectConfig) {
-    this.config = config;
-
-    this.sdk = new IMessageSDK({
-      debug: config.debug,
-      watcher: {
-        pollInterval: config.pollInterval,
-        excludeOwnMessages: true,
-      },
-    });
-
-    this.store = new Store(config);
-    this.llm = new LLMClient(config);
-    this.embedder = new EmbeddingClient(config);
-    this.nudger = new NudgeScheduler(config.nudgeThresholdHours, config.debug);
-    this.retrieval = new Retrieval(this.store, this.embedder, config.debug);
+  constructor(deps: AgentDeps) {
+    this.config = deps.config;
+    this.store = deps.store;
+    this.llm = deps.llm;
+    this.embedder = deps.embedder;
+    this.retrieval = deps.retrieval;
+    this.nudger = new NudgeScheduler(deps.config.nudgeThresholdHours, deps.config.debug);
   }
 
-  async start() {
-    log.info("Starting Reflect agent...");
+  async start(messenger: Messenger): Promise<void> {
+    log.info("Starting Reflect");
     await this.store.init();
-    log.info(`Database: Neon (${redactDatabaseHost(this.config.databaseUrl)})`);
-    log.info(`LLM: Groq (${this.config.groqModel})`);
-    log.info(`Embeddings: Gemini (${this.config.embeddingModel})`);
-    const entryCount = await this.store.count();
-    log.info(`Entries in DB: ${entryCount}`);
+    log.info(describeRuntime(this.config));
+    log.info(`Entries in the database: ${await this.store.count()}`);
 
     if (this.config.watcherPhone) {
-      log.info(`Filtering: only messages from ${this.config.watcherPhone}`);
+      log.info(`Filtering to ${redactAddress(this.config.watcherPhone)}`);
+    } else {
+      log.warn("WATCHER_PHONE is unset. Every direct message to this Mac will be journaled.");
     }
 
-    await this.sdk.startWatching({
-      onMessage: async (msg: Message) => {
-        await this.handleMessage(msg);
+    await messenger.start({
+      onMessage: async (message) => {
+        await this.dispatch(messenger, message);
       },
       onError: (error) => {
-        log.error(`Watcher error: ${error.message}`);
+        log.error(`Watcher error: ${this.safeError(error)}`);
       },
     });
 
-    log.success("Reflect is live. Watching for messages...");
+    log.success("Reflect is live. Watching for messages.");
 
-    // start proactive nudge scheduler if enabled
     if (this.config.nudgeEnabled) {
-      if (this.config.watcherPhone) {
-        this.nudger.registerSender(this.config.watcherPhone);
-      }
-      this.nudger.start(this.sdk, this.config.nudgeCheckIntervalMs);
+      this.nudger.start(messenger, this.config.nudgeCheckIntervalMs);
     }
 
-    // graceful shutdown
     const cleanup = async () => {
-      log.info("Shutting down...");
+      if (this.shuttingDown) return;
+      this.shuttingDown = true;
+      log.info("Shutting down");
       this.nudger.stop();
-      this.sdk.stopWatching();
+      messenger.stop();
       await this.store.close();
-      await this.sdk.close();
+      await messenger.close();
       log.success("Goodbye.");
       process.exit(0);
     };
 
-    process.on("SIGINT", cleanup);
-    process.on("SIGTERM", cleanup);
+    process.on("SIGINT", () => {
+      void cleanup();
+    });
+    process.on("SIGTERM", () => {
+      void cleanup();
+    });
 
-    // keep alive
     await new Promise(() => {});
   }
 
-  private async handleMessage(msg: Message) {
-    // deduplicate
-    if (this.processedIds.has(msg.id)) return;
-    this.processedIds.add(msg.id);
+  async handleInbound(message: InboundMessage): Promise<string | null> {
+    if (!rememberId(this.processedIds, message.id)) return null;
 
-    // memory management
-    if (this.processedIds.size > 500) {
-      const ids = Array.from(this.processedIds);
-      this.processedIds.clear();
-      ids.slice(-250).forEach((id) => this.processedIds.add(id));
+    const rejected = rejectReason(message, this.config.watcherPhone);
+    if (rejected) {
+      log.debug(`Ignored ${message.id} (${rejected})`, this.config.debug);
+      return null;
     }
 
-    // skip empty, reactions, own messages
-    if (!msg.text?.trim()) return;
-    if (msg.isFromMe) return;
-    if (msg.isReaction) return;
+    const text = message.text?.trim() ?? "";
+    const command = parseCommand(text);
+    const summary = command.name === "log" ? `log (${text.length} chars)` : command.name;
+    log.incoming(redactAddress(message.sender), summary);
+    log.debug(text.slice(0, 80), this.config.debug);
 
-    // optional: filter to specific phone
-    if (this.config.watcherPhone && msg.sender !== this.config.watcherPhone) {
-      return;
-    }
-
-    const text = msg.text.trim();
-    log.incoming(msg.sender, text);
-
-    // record activity for nudge scheduler
-    this.nudger.recordActivity(msg.sender);
-
-    try {
-      const reply = await this.processText(text);
-      await this.sdk.send(msg.sender, reply);
-      log.success(`Replied to ${msg.sender}: ${reply.slice(0, 60)}...`);
-    } catch (err) {
-      if (err instanceof RateLimitError) {
-        log.warn(`Rate limited — notifying ${msg.sender}`);
-        try {
-          await this.sdk.send(
-            msg.sender,
-            "I'm thinking too fast. Try again in a minute."
-          );
-        } catch {
-          // silent fail
-        }
-        return;
-      }
-      log.error(`Failed to process "${text.slice(0, 40)}": ${err}`);
-      try {
-        await this.sdk.send(
-          msg.sender,
-          "Something went wrong processing that. Try again in a sec."
-        );
-      } catch {
-        // silent fail on error reply
-      }
-    }
+    this.nudger.recordActivity(message.sender);
+    const reply = clampReply(await this.processText(text, message.sender));
+    log.success(`Replied to ${redactAddress(message.sender)} (${reply.length} chars)`);
+    return reply;
   }
 
-  async processText(text: string): Promise<string> {
+  async processText(text: string, sender = "local"): Promise<string> {
     const command = parseCommand(text);
 
     switch (command.name) {
       case "log":
-        return handleLog(command.args, this.store, this.llm, this.embedder);
-
+        return handleLog(command.args, sender, this.store, this.llm, this.embedder);
       case "reflect":
-        return handleReflect(this.store, this.llm);
-
+        return handleReflect(sender, this.store, this.llm);
       case "week":
-        return handleWeek(this.store, this.llm);
-
+        return handleWeek(sender, this.store, this.llm);
       case "search":
-        return handleSearch(command.args, this.retrieval, this.llm);
-
+        return handleSearch(command.args, sender, this.retrieval, this.llm);
       case "mood":
-        return handleMood(this.store, this.llm);
-
+        return handleMood(sender, this.store, this.llm);
       case "streak":
-        return handleStreak(this.store);
-
+        return handleStreak(sender, this.store);
       case "tags":
-        return handleTags(this.store);
-
+        return handleTags(sender, this.store);
       case "help":
         return handleHelp();
-
       default:
         return handleHelp();
     }
   }
 
-  getStore(): Store {
+  getStore(): JournalStore {
     return this.store;
+  }
+
+  private async dispatch(messenger: Messenger, message: InboundMessage): Promise<void> {
+    try {
+      const reply = await this.handleInbound(message);
+      if (!reply) return;
+      await messenger.send(message.sender, reply);
+    } catch (err) {
+      const note =
+        err instanceof RateLimitError
+          ? "I'm thinking too fast. Try again in a minute."
+          : "Something went wrong processing that. Try again in a sec.";
+      if (!(err instanceof RateLimitError)) {
+        log.error(`Failed to process message ${message.id}: ${this.safeError(err)}`);
+      } else {
+        log.warn(`Rate limited while replying to ${redactAddress(message.sender)}`);
+      }
+      try {
+        await messenger.send(message.sender, note);
+      } catch {
+        log.error(`Could not send the error reply to ${redactAddress(message.sender)}`);
+      }
+    }
+  }
+
+  private safeError(err: unknown): string {
+    const message = err instanceof Error ? err.message : String(err);
+    return redactSecrets(message, [this.config.databaseUrl, this.config.groqApiKey, this.config.geminiApiKey]);
   }
 }
 
-function redactDatabaseHost(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return "configured";
+export function describeRuntime(config: ReflectConfig): string {
+  const model = config.groqApiKey ? `Groq (${config.groqModel})` : "local heuristic";
+  const embeddings = config.geminiApiKey ? `Gemini (${config.embeddingModel})` : "local hash";
+  let database = "memory";
+  if (config.databaseUrl) {
+    try {
+      database = `Neon (${new URL(config.databaseUrl).host})`;
+    } catch {
+      database = "Neon";
+    }
   }
+  return `Model: ${model}. Embeddings: ${embeddings}. Store: ${database}.`;
 }
