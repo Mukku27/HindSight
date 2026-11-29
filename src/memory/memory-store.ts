@@ -1,5 +1,6 @@
 import type { Entry, EntryCategory } from "../types/index.js";
-import { newEntryId, type JournalStore } from "./store.js";
+import { cosineSimilarity } from "./embeddings.js";
+import { newEntryId, type JournalStore, type ScoredEntry } from "./store.js";
 
 type StoredEntry = Entry & { seq: number };
 
@@ -50,6 +51,25 @@ export class MemoryStore implements JournalStore {
       .filter((entry) => entry.text.toLowerCase().includes(needle))
       .slice(0, limit)
       .map((entry) => this.clone(entry));
+  }
+
+  async searchByEmbedding(
+    sender: string,
+    embedding: number[],
+    model: string,
+    topK: number,
+    minScore: number,
+  ): Promise<ScoredEntry[]> {
+    return this.newestFirst(sender)
+      .filter((entry) => entry.embedding && entry.embedding.length === embedding.length)
+      .filter((entry) => !entry.embeddingModel || entry.embeddingModel === model)
+      .map((entry) => ({
+        entry: this.clone(entry),
+        score: cosineSimilarity(embedding, entry.embedding ?? []),
+      }))
+      .filter((item) => item.score > minScore)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, topK);
   }
 
   async getAllWithEmbeddings(sender: string): Promise<Entry[]> {
@@ -106,6 +126,7 @@ export class MemoryStore implements JournalStore {
       sentiment: entry.sentiment,
       tags: [...entry.tags],
       embedding: entry.embedding ? [...entry.embedding] : undefined,
+      embeddingModel: entry.embeddingModel,
     };
   }
 }

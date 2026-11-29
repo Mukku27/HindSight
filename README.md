@@ -54,7 +54,7 @@ Messages shorter than 3 characters are refused. Classification uses the first 2,
 | Runtime | [Bun](https://bun.sh) | TypeScript runtime |
 | Model | Groq, OpenAI-compatible chat completions | Classification and written replies |
 | Embeddings | Gemini `gemini-embedding-001` at 768 dimensions | Semantic search |
-| Database | Neon Postgres via `@neondatabase/serverless` | Entries and embeddings |
+| Database | Neon Postgres and pgvector | Entries, plus a `vector(768)` column and an HNSW index |
 
 The default Groq and Gemini models have free tiers. Swap `GROQ_MODEL` if you want a smaller, faster model.
 
@@ -110,7 +110,7 @@ An older local database can be copied into Neon once:
 DATABASE_URL=postgresql://... SQLITE_PATH=./data/reflect.db bun run migrate:sqlite
 ```
 
-The script is idempotent on `id`. It does not delete the SQLite file.
+The script is idempotent on `id`. It does not delete the SQLite file. JSON embeddings of 768 dimensions are copied into the pgvector column and tagged as `gemini-embedding-001`. Other shapes are imported without a vector.
 
 ## Architecture
 
@@ -129,7 +129,9 @@ iMessage or local REPL
 
 The iMessage adapter is the only module that imports Photon. The agent depends on a `Messenger` and a `JournalStore`, which is why the test suite and the REPL can run on Linux.
 
-Search is hybrid. Semantic search embeds the query and ranks stored vectors with cosine similarity. Keyword search is a literal substring match (`ILIKE` in Postgres, with `%` and `_` escaped). Semantic hits are kept first. Scores at or below 0.3 are dropped.
+Search is hybrid. On Neon, semantic search embeds the query and ranks rows with pgvector cosine distance (`<=>`), limited to vectors from the same embedding model. The in-memory store runs the same comparison in process. Keyword search is a literal substring match (`ILIKE` in Postgres, with `%` and `_` escaped). Semantic hits are kept first. Scores at or below 0.3 are dropped.
+
+Logging a new entry compares it with that sender's history. A cosine score above 0.84 adds one line pointing at the earlier note. Vectors from a different model are not compared, so switching embedding models does not mix spaces. `EMBEDDING_DIMS` stays at 768 because that is the width of the Postgres column.
 
 Replies are prompted to stay short enough to read as a text, then clamped before they are sent. Classification results are checked against the allowed categories, sentiments, and tag shape before they are stored.
 
@@ -169,6 +171,8 @@ See `.env.example`. Names that matter:
 | `NUDGE_ENABLED` | no | `false` |
 | `NUDGE_THRESHOLD_HOURS` | no | `24` |
 | `NUDGE_CHECK_INTERVAL_MS` | no | `3600000` |
+
+The storage and retrieval design is written up in [docs/architecture.md](docs/architecture.md).
 
 ## Development
 

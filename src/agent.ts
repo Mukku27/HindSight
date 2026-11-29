@@ -124,7 +124,7 @@ export class ReflectAgent {
 
     switch (command.name) {
       case "log":
-        return handleLog(command.args, sender, this.store, this.llm, this.embedder);
+        return handleLog(command.args, sender, this.store, this.llm, this.embedder, this.retrieval);
       case "reflect":
         return handleReflect(sender, this.store, this.llm);
       case "week":

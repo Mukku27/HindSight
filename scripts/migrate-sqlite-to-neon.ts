@@ -7,6 +7,8 @@
 import { Database } from "bun:sqlite";
 import { neon } from "@neondatabase/serverless";
 import { resolve } from "node:path";
+import { migrateSchema } from "../src/memory/neon-store.js";
+import { vectorLiteralFromStored } from "../src/memory/vector.js";
 
 const BATCH_SIZE = 50;
 
@@ -43,26 +45,7 @@ async function main() {
 
   console.log(`Read ${rows.length} entries. Connecting to Neon...`);
   const sql = neon(databaseUrl);
-
-  await sql`
-    CREATE TABLE IF NOT EXISTS entries (
-      id TEXT PRIMARY KEY,
-      sender TEXT NOT NULL DEFAULT 'local',
-      text TEXT NOT NULL,
-      timestamp BIGINT NOT NULL,
-      date_str TEXT NOT NULL,
-      category TEXT NOT NULL DEFAULT 'general',
-      sentiment TEXT NOT NULL DEFAULT 'neutral',
-      tags TEXT NOT NULL DEFAULT '[]',
-      embedding TEXT
-    )
-  `;
-  await sql`ALTER TABLE entries ADD COLUMN IF NOT EXISTS sender TEXT NOT NULL DEFAULT 'local'`;
-  await sql`CREATE INDEX IF NOT EXISTS idx_entries_timestamp ON entries(timestamp DESC)`;
-  await sql`CREATE INDEX IF NOT EXISTS idx_entries_category ON entries(category)`;
-  await sql`
-    CREATE INDEX IF NOT EXISTS idx_entries_sender_timestamp ON entries(sender, timestamp DESC)
-  `;
+  await migrateSchema(sql, { databaseUrl });
 
   let inserted = 0;
   for (let i = 0; i < rows.length; i += BATCH_SIZE) {
@@ -71,18 +54,40 @@ async function main() {
       batch.map((row) => {
         const timestamp = typeof row.timestamp === "string" ? Number(row.timestamp) : row.timestamp;
         const sender = row.sender?.trim() || "local";
+        const vector = vectorLiteralFromStored(row.embedding);
+        if (row.embedding && !vector) {
+          console.warn(`Skipping the embedding for ${row.id}; it is not a 768-d vector.`);
+        }
+        const literal = vector?.literal ?? null;
+        const model = vector?.model ?? null;
+        if (literal) {
+          return sql`
+            INSERT INTO entries (
+              id, sender, text, timestamp, date_str, category, sentiment, tags, embedding, embedding_model
+            )
+            VALUES (
+              ${row.id}, ${sender}, ${row.text}, ${timestamp}, ${row.date_str},
+              ${row.category}, ${row.sentiment}, ${row.tags}, ${literal}::vector, ${model}
+            )
+            ON CONFLICT (id) DO UPDATE SET
+              sender = EXCLUDED.sender,
+              text = EXCLUDED.text,
+              timestamp = EXCLUDED.timestamp,
+              date_str = EXCLUDED.date_str,
+              category = EXCLUDED.category,
+              sentiment = EXCLUDED.sentiment,
+              tags = EXCLUDED.tags,
+              embedding = EXCLUDED.embedding,
+              embedding_model = EXCLUDED.embedding_model
+          `;
+        }
         return sql`
-          INSERT INTO entries (id, sender, text, timestamp, date_str, category, sentiment, tags, embedding)
+          INSERT INTO entries (
+            id, sender, text, timestamp, date_str, category, sentiment, tags, embedding, embedding_model
+          )
           VALUES (
-            ${row.id},
-            ${sender},
-            ${row.text},
-            ${timestamp},
-            ${row.date_str},
-            ${row.category},
-            ${row.sentiment},
-            ${row.tags},
-            ${row.embedding}
+            ${row.id}, ${sender}, ${row.text}, ${timestamp}, ${row.date_str},
+            ${row.category}, ${row.sentiment}, ${row.tags}, NULL, NULL
           )
           ON CONFLICT (id) DO UPDATE SET
             sender = EXCLUDED.sender,
@@ -92,7 +97,8 @@ async function main() {
             category = EXCLUDED.category,
             sentiment = EXCLUDED.sentiment,
             tags = EXCLUDED.tags,
-            embedding = EXCLUDED.embedding
+            embedding = NULL,
+            embedding_model = NULL
         `;
       }),
     );

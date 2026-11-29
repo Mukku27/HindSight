@@ -82,6 +82,23 @@ describe("ReflectAgent", () => {
     expect(await agent.getStore().count()).toBe(0);
   });
 
+  test("mentions an earlier entry when the new one is very similar", async () => {
+    const embedder = {
+      model: "test",
+      async embed(text: string) {
+        return text.toLowerCase().includes("auth") ? [1, 0] : [0, 1];
+      },
+    };
+    const agent = await testAgent({}, embedder);
+    await agent.processText("Shipped the auth flow after a long debug", "alice");
+    const related = await agent.processText("Shipped the auth flow again this morning", "alice");
+    const unrelated = await agent.processText("Quiet morning walk by the river", "alice");
+
+    expect(related).toContain("Related to");
+    expect(related).toContain("auth flow");
+    expect(unrelated).not.toContain("Related to");
+  });
+
   test("orders entries that share a timestamp by insert order", async () => {
     const agent = await testAgent();
     const now = Date.now();
