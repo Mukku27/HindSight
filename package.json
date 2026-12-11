@@ -1,7 +1,7 @@
 {
   "name": "reflect-agent",
   "version": "1.0.0",
-  "description": "A memory journal that texts you back with insights. Built with Photon imessage-kit.",
+  "description": "A journal that texts you back with insights. iMessage via Photon, memory in Postgres.",
   "type": "module",
   "scripts": {
     "start": "bun run src/index.ts",
@@ -23,6 +23,14 @@
   },
   "author": "Mukesh Vemulapalli",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mukku27/Reflect.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Mukku27/Reflect/issues"
+  },
+  "homepage": "https://github.com/Mukku27/Reflect#readme",
   "keywords": [
     "imessage",
     "ai-agent",
