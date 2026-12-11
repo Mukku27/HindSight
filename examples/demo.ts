@@ -36,7 +36,7 @@ async function demo() {
     : { ...loaded, groqApiKey: "", geminiApiKey: "", databaseUrl: "" };
   const sender = cloud ? "demo" : "local";
 
-  console.log(`\n--- Reflect demo (${cloud ? "cloud" : "offline"}) ---`);
+  console.log(`\n--- HindSight demo (${cloud ? "cloud" : "offline"}) ---`);
   console.log(describeRuntime(config));
   console.log("");
 

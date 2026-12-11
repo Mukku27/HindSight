@@ -1,6 +1,6 @@
 export function handleHelp(): string {
   return [
-    "Reflect — your journal that texts back.",
+    "HindSight — your journal that texts back.",
     "",
     "Just text me anything to log it.",
     "",

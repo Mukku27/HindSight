@@ -15,22 +15,22 @@ function ts(): string {
 export const log = {
   info: (msg: string) =>
     console.log(
-      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.cyan}[reflect]${COLORS.reset} ${msg}`,
+      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.cyan}[hindsight]${COLORS.reset} ${msg}`,
     ),
 
   success: (msg: string) =>
     console.log(
-      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.green}[reflect]${COLORS.reset} ${msg}`,
+      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.green}[hindsight]${COLORS.reset} ${msg}`,
     ),
 
   warn: (msg: string) =>
     console.log(
-      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.yellow}[reflect]${COLORS.reset} ${msg}`,
+      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.yellow}[hindsight]${COLORS.reset} ${msg}`,
     ),
 
   error: (msg: string) =>
     console.error(
-      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.red}[reflect]${COLORS.reset} ${msg}`,
+      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.red}[hindsight]${COLORS.reset} ${msg}`,
     ),
 
   debug: (msg: string, enabled: boolean) => {

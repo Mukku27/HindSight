@@ -1,6 +1,6 @@
 # Evals
 
-Offline scores for the local journal model and hybrid search. Nothing in this folder calls Groq, Gemini, Neon, or iMessage.
+Offline scores for HindSight's local journal model and hybrid search. Nothing in this folder calls Groq, Gemini, Neon, or iMessage. The product name in a reply is HindSight. The reflection command scored here is still `reflect`.
 
 ```bash
 bun run eval

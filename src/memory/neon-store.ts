@@ -226,7 +226,7 @@ export async function migrateSchema(
     await sql`CREATE EXTENSION IF NOT EXISTS vector`;
   } catch (err) {
     throw new Error(
-      `Postgres needs the pgvector extension before Reflect can store embeddings. ${safeMessage(err, options.databaseUrl)}`,
+      `Postgres needs the pgvector extension before HindSight can store embeddings. ${safeMessage(err, options.databaseUrl)}`,
     );
   }
 

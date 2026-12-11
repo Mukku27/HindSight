@@ -55,7 +55,7 @@ export class ReflectAgent {
   }
 
   async start(messenger: Messenger): Promise<void> {
-    log.info("Starting Reflect");
+    log.info("Starting HindSight");
     await this.store.init();
     log.info(describeRuntime(this.config));
     log.info(`Entries in the database: ${await this.store.count()}`);
@@ -75,7 +75,7 @@ export class ReflectAgent {
       },
     });
 
-    log.success("Reflect is live. Watching for messages.");
+    log.success("HindSight is live. Watching for messages.");
 
     if (this.config.nudgeEnabled) {
       if (this.config.watcherPhone) {
