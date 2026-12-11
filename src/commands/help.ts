@@ -5,12 +5,12 @@ export function handleHelp(): string {
     "Just text me anything to log it.",
     "",
     "Commands:",
-    "reflect — patterns & insights from recent entries",
-    "week — narrative summary of your week",
-    "search <topic> — find past entries",
-    "mood — your emotional arc over 14 days",
+    "reflect (r) — patterns and insights from recent entries",
+    "week (w) — narrative summary of your week",
+    "search <topic> (s) — find past entries",
+    "mood (m) — your emotional arc over 14 days",
     "streak — your logging consistency",
     "tags — your most frequent themes",
-    "help — this message",
+    "help (h) — this message",
   ].join("\n");
 }

@@ -32,27 +32,28 @@ export function relativeTime(ts: number): string {
   return formatDate(ts);
 }
 
-export function streakDays(timestamps: number[]): number {
+export function localDay(ts: number): string {
+  const date = new Date(ts);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+export function streakDays(timestamps: number[], now = Date.now()): number {
   if (timestamps.length === 0) return 0;
 
-  const uniqueDays = new Set(
-    timestamps.map((t) =>
-      new Date(t).toISOString().slice(0, 10)
-    )
-  );
-
-  const today = new Date().toISOString().slice(0, 10);
+  const uniqueDays = new Set(timestamps.map(localDay));
+  const today = localDay(now);
   let streak = 0;
-  let current = new Date();
+  const cursor = new Date(now);
 
   while (true) {
-    const dateStr = current.toISOString().slice(0, 10);
+    const dateStr = localDay(cursor.getTime());
     if (uniqueDays.has(dateStr)) {
       streak++;
-      current.setDate(current.getDate() - 1);
+      cursor.setDate(cursor.getDate() - 1);
     } else if (dateStr === today && streak === 0) {
-      // today hasn't been logged yet, check yesterday
-      current.setDate(current.getDate() - 1);
+      cursor.setDate(cursor.getDate() - 1);
     } else {
       break;
     }

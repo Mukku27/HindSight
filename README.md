@@ -4,7 +4,9 @@ A journal that texts you back with insights.
 
 Text Reflect a thought, a win, a frustration, or a decision. It stores the entry, classifies it, and embeds it for later search. Text `reflect` and it writes back with patterns and a next step drawn from what you actually logged.
 
-The watcher runs on your Mac through [Photon imessage-kit](https://github.com/photon-hq/imessage-kit). Entries and embeddings live in [Neon](https://neon.tech) Postgres. Classification, reflection, and summaries use [Groq](https://console.groq.com). Embeddings use [Gemini](https://aistudio.google.com/apikey).
+The watcher runs on your Mac through [Photon imessage-kit](https://github.com/photon-hq/imessage-kit). Each sender has a separate journal. Entries and embeddings live in [Neon](https://neon.tech) Postgres when `DATABASE_URL` is set. Classification, reflection, and summaries use [Groq](https://console.groq.com). Embeddings use [Gemini](https://aistudio.google.com/apikey).
+
+Without those credentials, `bun run chat` and `bun run demo` still run. They use an in-memory journal, a small local classifier, and a hashing embedder so you can try the command loop before wiring providers.
 
 ## Why texting
 
@@ -71,7 +73,7 @@ bun install
 cp .env.example .env
 ```
 
-Add three values to `.env`:
+`bun run chat` works before any of this is filled in. Add three values to `.env` before `bun start`:
 
 1. **Groq** — [console.groq.com](https://console.groq.com) → API Keys.
 2. **Gemini** — [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
@@ -89,16 +91,16 @@ Text the iMessage account on that Mac. `bun run dev` restarts the process when f
 
 Stop it with Ctrl+C. Reflect closes the watcher and the database client on `SIGINT` and `SIGTERM`.
 
-## Try the pipeline without iMessage
-
-`examples/demo.ts` drives the same command router without opening Messages. It still needs the API keys and `DATABASE_URL`, and it writes real entries.
+## Try it without iMessage
 
 ```bash
-bun run seed
 bun run demo
+bun run chat
 ```
 
-`seed` inserts a fixed set of classified entries so `reflect`, `mood`, and `search` have something to read. Those seed rows do not have embeddings until a later message is logged through the model.
+`demo` prints a scripted session and exits. `chat` is a REPL. Both stay on this machine when Groq, Gemini, and Neon are unset. `bun run demo -- --cloud` uses `.env` and writes entries for the sender `demo`, so it does not mix into the `local` journal.
+
+`bun run seed` inserts a fixed set of classified entries for the `local` sender. Those rows have no embeddings until a later message is logged through the embedding client. Seed requires `DATABASE_URL`.
 
 ## Import a SQLite journal
 
@@ -113,31 +115,39 @@ The script is idempotent on `id`. It does not delete the SQLite file.
 ## Architecture
 
 ```
-iMessage → Photon watcher → command router
-                               ├─ log → Groq classify → Gemini embed → Neon
-                               ├─ reflect / week / mood / search → Neon → Groq
-                               └─ streak / tags / help → Neon only
+iMessage or local REPL
+        │
+        ▼
+  inbound policy ── skip own messages, reactions, group chats, other senders
+        │
+        ▼
+  command router ── one journal per sender
+        ├─ log → classify → embed → store
+        ├─ reflect / week / mood / search → store → model
+        └─ streak / tags / help → store only
 ```
 
-Search is hybrid. Semantic search embeds the query and ranks stored vectors with cosine similarity. Keyword search uses `ILIKE`. Semantic hits are kept first, then keyword hits fill gaps. Scores at or below 0.3 are dropped.
+The iMessage adapter is the only module that imports Photon. The agent depends on a `Messenger` and a `JournalStore`, which is why the test suite and the REPL can run on Linux.
 
-Replies are prompted to stay short enough to read as a text. Classification temperature is low. Reflection temperature is higher, and the prompt has to cite the entries it was given.
+Search is hybrid. Semantic search embeds the query and ranks stored vectors with cosine similarity. Keyword search is a literal substring match (`ILIKE` in Postgres, with `%` and `_` escaped). Semantic hits are kept first. Scores at or below 0.3 are dropped.
 
-Proactive nudges are off unless `NUDGE_ENABLED=true`. The scheduler then texts `WATCHER_PHONE` after `NUDGE_THRESHOLD_HOURS` of silence.
+Replies are prompted to stay short enough to read as a text, then clamped before they are sent. Classification results are checked against the allowed categories, sentiments, and tag shape before they are stored.
+
+Proactive nudges are off unless `NUDGE_ENABLED=true`. After a sender has written in this process, the scheduler can text them once `NUDGE_THRESHOLD_HOURS` of silence have passed. It does not invent a last-seen time on startup.
 
 ## Project layout
 
 ```
 src/
-├── index.ts                 # process entry
-├── agent.ts                 # watcher, dedupe, routing
-├── nudge.ts                 # optional check-in scheduler
+├── index.ts                 # iMessage process entry
+├── runtime.ts               # wires the model, embedder, and store
+├── agent.ts                 # routing, dedupe, shutdown
+├── messaging/               # Photon adapter and inbound policy
 ├── commands/                # one handler per command
-├── llm/                     # Groq client and prompts
-├── memory/                  # Neon store, embeddings, hybrid search
-├── types/
+├── llm/                     # Groq client, local heuristic, prompts
+├── memory/                  # Neon and in-memory stores, embeddings, search
 └── utils/
-examples/                    # seed data and a scripted demo
+examples/                    # REPL, scripted demo, seed data
 scripts/migrate-sqlite-to-neon.ts
 ```
 
@@ -147,9 +157,9 @@ See `.env.example`. Names that matter:
 
 | Variable | Required | Default |
 | --- | --- | --- |
-| `GROQ_API_KEY` | yes | — |
-| `GEMINI_API_KEY` | yes | — |
-| `DATABASE_URL` | yes | Neon pooled URL |
+| `GROQ_API_KEY` | for `bun start` | local heuristic when empty |
+| `GEMINI_API_KEY` | for `bun start` | hashing embedder when empty |
+| `DATABASE_URL` | for `bun start` | in-memory store when empty |
 | `GROQ_MODEL` | no | `llama-3.3-70b-versatile` |
 | `EMBEDDING_MODEL` | no | `gemini-embedding-001` |
 | `EMBEDDING_DIMS` | no | `768` |
@@ -159,6 +169,16 @@ See `.env.example`. Names that matter:
 | `NUDGE_ENABLED` | no | `false` |
 | `NUDGE_THRESHOLD_HOURS` | no | `24` |
 | `NUDGE_CHECK_INTERVAL_MS` | no | `3600000` |
+
+## Development
+
+```bash
+bun test
+bun run typecheck
+bun run check
+```
+
+`bun test` does not call Groq, Gemini, Neon, or iMessage. CI runs the same commands plus `bun run demo`.
 
 ## Privacy
 

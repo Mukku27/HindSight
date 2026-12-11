@@ -6,9 +6,13 @@
   "scripts": {
     "start": "bun run src/index.ts",
     "dev": "bun run --watch src/index.ts",
+    "chat": "bun run examples/chat.ts",
     "seed": "bun run examples/seed.ts",
     "demo": "bun run examples/demo.ts",
-    "migrate:sqlite": "bun run scripts/migrate-sqlite-to-neon.ts"
+    "migrate:sqlite": "bun run scripts/migrate-sqlite-to-neon.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "check": "tsc --noEmit && bun test"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",

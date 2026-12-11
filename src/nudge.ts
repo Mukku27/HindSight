@@ -1,13 +1,24 @@
-import { IMessageSDK } from "@photon-ai/imessage-kit";
+import type { Messenger } from "./messaging/types.js";
 import { log } from "./utils/logger.js";
+import { redactAddress } from "./utils/phone.js";
 
 const NUDGE_MESSAGES = [
-  "Haven't heard from you today. What's on your mind? 💭",
-  "Your journal is quiet. What's been happening? 📝",
-  "Just checking in — what's up? ✨",
-  "A thought, a win, anything. I'm listening. 🤔",
-  "It's been a while. What's on your mind today? 🙏",
+  "Haven't heard from you today. What's on your mind?",
+  "Your journal is quiet. What's been happening?",
+  "Checking in. A thought, a win, anything.",
+  "It's been a while. What's on your mind today?",
 ];
+
+export function shouldSendNudge(args: {
+  now: number;
+  lastSeenAt: number;
+  lastNudgedAt: number | null;
+  thresholdMs: number;
+}): boolean {
+  const quietFor = args.now - args.lastSeenAt;
+  const sinceNudge = args.lastNudgedAt === null ? Number.POSITIVE_INFINITY : args.now - args.lastNudgedAt;
+  return quietFor >= args.thresholdMs && sinceNudge >= args.thresholdMs;
+}
 
 export class NudgeScheduler {
   private lastSeen = new Map<string, number>();
@@ -16,84 +27,63 @@ export class NudgeScheduler {
   private nudgeThresholdMs: number;
   private debug: boolean;
 
-  constructor(nudgeThresholdHours: number = 24, debug: boolean = false) {
+  constructor(nudgeThresholdHours = 24, debug = false) {
     this.nudgeThresholdMs = nudgeThresholdHours * 60 * 60 * 1000;
     this.debug = debug;
   }
 
-  /**
-   * Record that a sender has been active right now.
-   * Call this on every incoming message.
-   */
-  recordActivity(sender: string): void {
-    this.lastSeen.set(sender, Date.now());
-    log.debug(`Nudge: activity recorded for ${sender}`, this.debug);
+  recordActivity(sender: string, at = Date.now()): void {
+    this.lastSeen.set(sender, at);
+    log.debug(`Nudge activity for ${redactAddress(sender)}`, this.debug);
   }
 
-  /**
-   * Pre-register a sender (e.g., from WATCHER_PHONE config) so they
-   * can be nudged even before they send a message in the current session.
-   * Sets lastSeen to threshold+1 so the next check will nudge them
-   * if they haven't interacted since process start.
-   */
-  registerSender(sender: string): void {
-    if (!this.lastSeen.has(sender)) {
-      // Set to "just beyond threshold ago" so they get nudged on first check
-      this.lastSeen.set(sender, Date.now() - this.nudgeThresholdMs - 1);
-      log.debug(`Nudge: pre-registered sender ${sender}`, this.debug);
-    }
+  /** Restore a sender from stored history. Does not invent silence. */
+  remember(sender: string, lastSeenAt: number, lastNudgedAt?: number): void {
+    this.lastSeen.set(sender, lastSeenAt);
+    if (lastNudgedAt !== undefined) this.lastNudged.set(sender, lastNudgedAt);
   }
 
-  /**
-   * Start the periodic check. Fires every `checkIntervalMs` milliseconds.
-   */
-  start(sdk: IMessageSDK, checkIntervalMs: number = 3_600_000): void {
-    if (this.timer) return; // already running
+  start(messenger: Messenger, checkIntervalMs = 3_600_000): void {
+    if (this.timer) return;
 
-    this.timer = setInterval(async () => {
-      await this.checkAndNudge(sdk);
+    this.timer = setInterval(() => {
+      void this.checkAndNudge(messenger);
     }, checkIntervalMs);
 
     log.info(
-      `Nudge scheduler active — checking every ${Math.round(checkIntervalMs / 60_000)}m, threshold ${Math.round(this.nudgeThresholdMs / 3_600_000)}h`
+      `Nudge scheduler active — every ${Math.round(checkIntervalMs / 60_000)}m, threshold ${Math.round(this.nudgeThresholdMs / 3_600_000)}h`,
     );
   }
 
-  private async checkAndNudge(sdk: IMessageSDK): Promise<void> {
-    const now = Date.now();
-
+  async checkAndNudge(messenger: Messenger, now = Date.now()): Promise<void> {
     for (const [sender, lastSeenAt] of this.lastSeen.entries()) {
-      const sinceLastSeen = now - lastSeenAt;
-      const lastNudgedAt = this.lastNudged.get(sender) ?? 0;
-      const sinceLastNudge = now - lastNudgedAt;
+      const lastNudgedAt = this.lastNudged.get(sender) ?? null;
+      if (
+        !shouldSendNudge({
+          now,
+          lastSeenAt,
+          lastNudgedAt,
+          thresholdMs: this.nudgeThresholdMs,
+        })
+      ) {
+        continue;
+      }
 
-      const shouldNudge =
-        sinceLastSeen >= this.nudgeThresholdMs &&
-        sinceLastNudge >= this.nudgeThresholdMs;
-
-      log.debug(
-        `Nudge check ${sender}: lastSeen=${Math.round(sinceLastSeen / 3_600_000)}h ago, shouldNudge=${shouldNudge}`,
-        this.debug
-      );
-
-      if (shouldNudge) {
-        const msg = NUDGE_MESSAGES[Math.floor(Math.random() * NUDGE_MESSAGES.length)];
-        try {
-          await sdk.send(sender, msg);
-          this.lastNudged.set(sender, now);
-          log.success(`Nudge sent to ${sender}: "${msg}"`);
-        } catch (err) {
-          log.error(`Failed to send nudge to ${sender}: ${err}`);
-        }
+      const msg = NUDGE_MESSAGES[Math.floor(Math.random() * NUDGE_MESSAGES.length)] ?? NUDGE_MESSAGES[0];
+      try {
+        await messenger.send(sender, msg ?? "What's on your mind?");
+        this.lastNudged.set(sender, now);
+        log.success(`Nudge sent to ${redactAddress(sender)}`);
+      } catch (err) {
+        log.error(`Failed to send nudge to ${redactAddress(sender)}: ${err instanceof Error ? err.message : err}`);
       }
     }
   }
 
   stop(): void {
-    if (this.timer) {
-      clearInterval(this.timer);
-      this.timer = null;
-      log.info("Nudge scheduler stopped");
-    }
+    if (!this.timer) return;
+    clearInterval(this.timer);
+    this.timer = null;
+    log.info("Nudge scheduler stopped");
   }
 }
