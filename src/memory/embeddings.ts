@@ -62,12 +62,15 @@ export class EmbeddingClient implements Embedder {
 
     log.debug(`Embedding ${text.length} chars with ${this.model}`, this.debug);
 
-    const res = await fetchWithRetry(request.url, {
-      method: "POST",
-      headers: request.headers,
-      body: request.body,
-      signal: AbortSignal.timeout(20_000),
-    });
+    const res = await fetchWithRetry(
+      request.url,
+      {
+        method: "POST",
+        headers: request.headers,
+        body: request.body,
+      },
+      { timeoutMs: 20_000 },
+    );
 
     if (!res.ok) {
       const errText = (await res.text()).slice(0, 180);

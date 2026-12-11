@@ -34,17 +34,16 @@ export async function handleLog(
   }
 
   const classifyText = text.length > 2000 ? `${text.slice(0, 2000)}…` : text;
-  const raw = await llm.completeJSON(CLASSIFY_SYSTEM, classifyText, DEFAULT_CLASSIFICATION);
+  const [raw, embedding] = await Promise.all([
+    llm.completeJSON(CLASSIFY_SYSTEM, classifyText, DEFAULT_CLASSIFICATION),
+    embedder.embed(classifyText).catch((err) => {
+      log.warn(
+        `Embedding failed, storing without a vector: ${err instanceof Error ? err.message : err}`,
+      );
+      return undefined;
+    }),
+  ]);
   const classification = sanitizeClassification(raw);
-
-  let embedding: number[] | undefined;
-  try {
-    embedding = await embedder.embed(classifyText);
-  } catch (err) {
-    log.warn(
-      `Embedding failed, storing without a vector: ${err instanceof Error ? err.message : err}`,
-    );
-  }
 
   const now = Date.now();
   const entry: Omit<Entry, "id"> = {
@@ -66,10 +65,14 @@ export async function handleLog(
   let reply = `${emoji} Logged as ${saved.category}. Tags: ${tagStr}. (Entry #${count})`;
 
   if (embedding) {
-    const related = await retrieval.findRelated(sender, embedding, saved.id);
-    if (related) {
-      const snippet = related.text.replace(/\s+/g, " ").slice(0, 80);
-      reply += `\nRelated to ${relativeTime(related.timestamp)}: ${snippet}`;
+    try {
+      const related = await retrieval.findRelated(sender, embedding, saved.id);
+      if (related) {
+        const snippet = related.text.replace(/\s+/g, " ").slice(0, 80);
+        reply += `\nRelated to ${relativeTime(related.timestamp)}: ${snippet}`;
+      }
+    } catch (err) {
+      log.warn(`Related-entry lookup failed: ${err instanceof Error ? err.message : err}`);
     }
   }
 

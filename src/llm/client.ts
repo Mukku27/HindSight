@@ -65,12 +65,15 @@ export class LLMClient implements TextModel {
 
     log.debug(`LLM request: ${userPrompt.slice(0, 80)}`, this.debug);
 
-    const res = await fetchWithRetry(request.url, {
-      method: "POST",
-      headers: request.headers,
-      body: request.body,
-      signal: AbortSignal.timeout(20_000),
-    });
+    const res = await fetchWithRetry(
+      request.url,
+      {
+        method: "POST",
+        headers: request.headers,
+        body: request.body,
+      },
+      { timeoutMs: 20_000 },
+    );
 
     if (res.status === 429) throw new RateLimitError();
 

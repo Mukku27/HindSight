@@ -63,7 +63,7 @@ export class MemoryStore implements JournalStore {
   ): Promise<ScoredEntry[]> {
     return this.newestFirst(sender)
       .filter((entry) => entry.embedding && entry.embedding.length === embedding.length)
-      .filter((entry) => !entry.embeddingModel || entry.embeddingModel === model)
+      .filter((entry) => entry.embeddingModel === model)
       .map((entry) => ({
         entry: this.clone(entry),
         score: cosineSimilarity(embedding, entry.embedding ?? []),

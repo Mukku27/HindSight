@@ -137,7 +137,7 @@ Logging a new entry compares it with that sender's history. A cosine score above
 
 Replies are prompted to stay short enough to read as a text, then clamped before they are sent. Classification results are checked against the allowed categories, sentiments, and tag shape before they are stored.
 
-Proactive nudges are off unless `NUDGE_ENABLED=true`. After a sender has written in this process, the scheduler can text them once `NUDGE_THRESHOLD_HOURS` of silence have passed. It does not invent a last-seen time on startup.
+Proactive nudges are off unless `NUDGE_ENABLED=true`. Last-seen and last-nudge times are persisted in `sender_activity`, so a restart restores `WATCHER_PHONE` and can send a check-in once `NUDGE_THRESHOLD_HOURS` of silence have passed. The scheduler does not invent a last-seen time for someone it has never heard from.
 
 ## Project layout
 
