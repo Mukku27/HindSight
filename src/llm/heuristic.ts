@@ -81,16 +81,17 @@ export class HeuristicModel implements TextModel {
         : "There is not enough sentiment history to describe a trend.";
     }
 
+    const snippet = (lines[0] ?? "").replace(/^\[[^\]]*\]\s*/, "").slice(0, 90);
+    if (lines.length === 1) return `One match: ${snippet}`;
+
     const categories = lines
       .map(categoryFromLine)
       .filter((category): category is string => Boolean(category));
     const top = majority(categories);
-    const snippet = (lines[0] ?? "").replace(/^\[[^\]]*\]\s*/, "").slice(0, 90);
-    const notes = lines.length === 1 ? "note" : "notes";
     if (!top) {
-      return `These ${lines.length} ${notes} do not share one theme. Latest thread: ${snippet}`;
+      return `These ${lines.length} notes do not share one theme. Latest thread: ${snippet}`;
     }
-    return `Across ${lines.length} ${notes}, ${top} shows up most. Latest thread: ${snippet}`;
+    return `Across ${lines.length} notes, ${top} shows up most. Latest thread: ${snippet}`;
   }
 
   async completeJSON<T>(

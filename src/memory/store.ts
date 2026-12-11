@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { Entry, EntryCategory, EntryRow, Sentiment } from "../types/index.js";
 
+export interface ScoredEntry {
+  entry: Entry;
+  score: number;
+}
+
 export interface JournalStore {
   init(): Promise<void>;
   insert(entry: Omit<Entry, "id">): Promise<Entry>;
@@ -8,6 +13,13 @@ export interface JournalStore {
   getSince(sender: string, since: number, limit?: number): Promise<Entry[]>;
   getByCategory(sender: string, category: EntryCategory, limit?: number): Promise<Entry[]>;
   searchText(sender: string, query: string, limit?: number): Promise<Entry[]>;
+  searchByEmbedding(
+    sender: string,
+    embedding: number[],
+    model: string,
+    topK: number,
+    minScore: number,
+  ): Promise<ScoredEntry[]>;
   getAllWithEmbeddings(sender: string): Promise<Entry[]>;
   getAllTimestamps(sender: string): Promise<number[]>;
   count(sender?: string): Promise<number>;
@@ -30,6 +42,7 @@ export function rowToEntry(row: EntryRow): Entry {
     sentiment: row.sentiment as Sentiment,
     tags: parseTags(row.tags),
     embedding: parseEmbedding(row.embedding),
+    embeddingModel: row.embedding_model || undefined,
   };
 }
 

@@ -8,6 +8,7 @@ export interface Entry {
   sentiment: Sentiment;
   tags: string[];
   embedding?: number[];
+  embeddingModel?: string;
 }
 
 export type EntryCategory =
@@ -34,6 +35,7 @@ export interface EntryRow {
   sentiment: string;
   tags: string;
   embedding: string | null;
+  embedding_model?: string | null;
 }
 
 export type CommandName =
