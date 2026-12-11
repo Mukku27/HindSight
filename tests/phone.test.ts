@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { rememberId } from "../src/messaging/dedupe.js";
 import { rejectReason } from "../src/messaging/policy.js";
 import type { InboundMessage } from "../src/messaging/types.js";
-import { addressesMatch, redactAddress } from "../src/utils/phone.js";
+import { addressesMatch, normalizeAddress, redactAddress } from "../src/utils/phone.js";
 import { redactSecrets } from "../src/utils/redact.js";
 
 function message(overrides: Partial<InboundMessage> = {}): InboundMessage {
@@ -22,6 +22,13 @@ describe("address policy", () => {
     expect(addressesMatch("+1 (555) 123-4500", "+15551234500")).toBe(true);
     expect(addressesMatch("a@example.com", "A@example.com")).toBe(true);
     expect(addressesMatch("+15551234500", "+15559999999")).toBe(false);
+  });
+
+  test("normalizes phone numbers and emails into canonical storage keys", () => {
+    expect(normalizeAddress("+1 (555) 123-4500")).toBe("+15551234500");
+    expect(normalizeAddress("1-555-123-4500")).toBe("+15551234500");
+    expect(normalizeAddress("Ada@Example.COM ")).toBe("ada@example.com");
+    expect(normalizeAddress("local")).toBe("local");
   });
 
   test("redacts senders and secrets", () => {

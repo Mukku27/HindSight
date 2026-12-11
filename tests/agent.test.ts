@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { ReflectAgent } from "../src/agent.js";
+import { handleSearch } from "../src/commands/search.js";
+import { HeuristicModel } from "../src/llm/heuristic.js";
+import type { TextModel } from "../src/llm/types.js";
+import { MemoryStore } from "../src/memory/memory-store.js";
+import { Retrieval } from "../src/memory/retrieval.js";
 import { clampReply } from "../src/utils/text.js";
-import { testAgent } from "./helpers.js";
+import { testAgent, testConfig } from "./helpers.js";
 
 describe("ReflectAgent", () => {
   test("logs, isolates senders, and answers help", async () => {
@@ -129,5 +135,150 @@ describe("ReflectAgent", () => {
   test("clamps long replies", () => {
     expect(clampReply("ok", 10)).toBe("ok");
     expect(clampReply("abcdefghij", 5)).toBe("abcd…");
+  });
+
+  test("keeps the logged entry when related-entry lookup fails", async () => {
+    const config = testConfig();
+    const store = new MemoryStore();
+    await store.init();
+    const embedder = {
+      model: "test",
+      async embed() {
+        return [1, 0];
+      },
+    };
+    const retrieval = new Retrieval(store, embedder, false);
+    retrieval.findRelated = async () => {
+      throw new Error("transient db error");
+    };
+    const agent = new ReflectAgent({
+      config,
+      store,
+      llm: new HeuristicModel(),
+      embedder,
+      retrieval,
+    });
+
+    const reply = await agent.processText("Shipped the retry fix today", "alice");
+    expect(reply).toContain("Logged as win");
+    expect(await store.count("alice")).toBe(1);
+  });
+
+  test("computes search timespan from min and max timestamps regardless of relevance order", async () => {
+    const store = new MemoryStore();
+    await store.init();
+    const day = 86_400_000;
+    const now = Date.now();
+    const embedder = {
+      model: "test",
+      async embed(text: string) {
+        if (text.includes("exact")) return [1, 0];
+        if (text.includes("mid")) return [0.9, 0.4];
+        return [0.7, 0.7];
+      },
+    };
+
+    await store.insert({
+      sender: "alice",
+      text: "mid relevance note from 10 days ago",
+      timestamp: now - 10 * day,
+      date_str: "earlier",
+      category: "thought",
+      sentiment: "neutral",
+      tags: ["auth"],
+      embedding: [0.9, 0.4],
+      embeddingModel: "test",
+    });
+    await store.insert({
+      sender: "alice",
+      text: "exact match note from 4 days ago",
+      timestamp: now - 4 * day,
+      date_str: "middle",
+      category: "win",
+      sentiment: "positive",
+      tags: ["auth"],
+      embedding: [1, 0],
+      embeddingModel: "test",
+    });
+    await store.insert({
+      sender: "alice",
+      text: "older relevance match from today",
+      timestamp: now,
+      date_str: "today",
+      category: "thought",
+      sentiment: "neutral",
+      tags: ["auth"],
+      embedding: [0.7, 0.7],
+      embeddingModel: "test",
+    });
+
+    let capturedPrompt = "";
+    const spyModel: TextModel = {
+      async complete(_system, user) {
+        capturedPrompt = user;
+        return "summary";
+      },
+      async completeJSON(_system, _user, fallback) {
+        return fallback;
+      },
+    };
+
+    const retrieval = new Retrieval(store, embedder, false);
+    await handleSearch("exact", "alice", retrieval, spyModel);
+    expect(capturedPrompt).toContain("3 matching entries over 10 days:");
+  });
+
+  test("ignores embeddings without a matching model in MemoryStore", async () => {
+    const store = new MemoryStore();
+    await store.init();
+    await store.insert({
+      sender: "alice",
+      text: "unlabeled vector",
+      timestamp: Date.now(),
+      date_str: "today",
+      category: "thought",
+      sentiment: "neutral",
+      tags: [],
+      embedding: [1, 0],
+    });
+    await store.insert({
+      sender: "alice",
+      text: "labeled vector",
+      timestamp: Date.now(),
+      date_str: "today",
+      category: "thought",
+      sentiment: "neutral",
+      tags: [],
+      embedding: [1, 0],
+      embeddingModel: "model-a",
+    });
+
+    const matches = await store.searchByEmbedding("alice", [1, 0], "model-a", 5, 0.3);
+    expect(matches).toHaveLength(1);
+    expect(matches[0]?.entry.text).toBe("labeled vector");
+  });
+
+  test("shares one journal and activity row across phone formatting variants", async () => {
+    const agent = await testAgent({ watcherPhone: "+1 (555) 123-4500", nudgeEnabled: true });
+    await agent.handleInbound({
+      id: "m1",
+      sender: "+1 (555) 123-4500",
+      text: "Shipped the onboarding flow today",
+      isFromMe: false,
+      isReaction: false,
+      isGroupChat: false,
+    });
+    const streak = await agent.handleInbound({
+      id: "m2",
+      sender: "+15551234500",
+      text: "streak",
+      isFromMe: false,
+      isReaction: false,
+      isGroupChat: false,
+    });
+
+    expect(streak).toContain("1 total entries");
+    const activity = await agent.getStore().getActivity("+15551234500");
+    expect(activity).not.toBeNull();
   });
 });

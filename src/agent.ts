@@ -18,7 +18,7 @@ import type { InboundMessage, Messenger } from "./messaging/types.js";
 import { NudgeScheduler } from "./nudge.js";
 import type { ReflectConfig } from "./types/index.js";
 import { log } from "./utils/logger.js";
-import { redactAddress } from "./utils/phone.js";
+import { normalizeAddress, redactAddress } from "./utils/phone.js";
 import { redactSecrets } from "./utils/redact.js";
 import { clampReply } from "./utils/text.js";
 
@@ -78,7 +78,9 @@ export class ReflectAgent {
     log.success("Reflect is live. Watching for messages.");
 
     if (this.config.nudgeEnabled) {
-      if (this.config.watcherPhone) await this.nudger.restore(this.config.watcherPhone);
+      if (this.config.watcherPhone) {
+        await this.nudger.restore(normalizeAddress(this.config.watcherPhone));
+      }
       this.nudger.start(messenger, this.config.nudgeCheckIntervalMs);
     }
 
@@ -119,8 +121,9 @@ export class ReflectAgent {
     log.incoming(redactAddress(message.sender), summary);
     log.debug(text.slice(0, 80), this.config.debug);
 
-    await this.nudger.recordActivity(message.sender);
-    const reply = clampReply(await this.processText(text, message.sender));
+    const sender = normalizeAddress(message.sender);
+    await this.nudger.recordActivity(sender);
+    const reply = clampReply(await this.processText(text, sender));
     log.success(`Replied to ${redactAddress(message.sender)} (${reply.length} chars)`);
     return reply;
   }

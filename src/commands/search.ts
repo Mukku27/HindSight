@@ -21,9 +21,10 @@ export async function handleSearch(
   const entriesText = results
     .map((entry) => `[${relativeTime(entry.timestamp)} | ${entry.category}] ${entry.text}`)
     .join("\n");
-  const newest = results[0];
-  const oldest = results[results.length - 1];
-  const span = newest && oldest ? daysBetween(oldest.timestamp, newest.timestamp) : 0;
+  const timestamps = results.map((entry) => entry.timestamp);
+  const oldest = Math.min(...timestamps);
+  const newest = Math.max(...timestamps);
+  const span = daysBetween(oldest, newest);
 
   return llm.complete(
     SEARCH_SUMMARY_SYSTEM,
