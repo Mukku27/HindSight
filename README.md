@@ -182,7 +182,7 @@ The storage and retrieval design is written up in [docs/architecture.md](docs/ar
 bun run check
 ```
 
-`bun run check` typechecks, lints, and runs the unit tests. Those tests do not call Groq, Gemini, Neon, or iMessage. CI runs the same check plus `bun run demo`.
+`bun run check` typechecks, lints, and runs the unit tests. Those tests do not call Groq, Gemini, Neon, or iMessage. CI runs the same check, `bun run eval`, and `bun run demo`. The eval scores the local classifier and hybrid search offline. See [evals/README.md](evals/README.md).
 
 ## Privacy
 
