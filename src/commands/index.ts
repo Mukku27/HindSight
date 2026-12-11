@@ -1,4 +1,4 @@
-import type { ParsedCommand, CommandName } from "../types/index.js";
+import type { CommandName, ParsedCommand } from "../types/index.js";
 
 const COMMAND_MAP: Record<string, CommandName> = {
   reflect: "reflect",
@@ -30,7 +30,10 @@ export function parseCommand(text: string): ParsedCommand {
   const spaceIdx = trimmed.indexOf(" ");
   if (spaceIdx > 0) {
     const cmd = trimmed.slice(0, spaceIdx);
-    const args = text.trim().slice(spaceIdx + 1).trim();
+    const args = text
+      .trim()
+      .slice(spaceIdx + 1)
+      .trim();
     if (COMMAND_MAP[cmd]) {
       return { name: COMMAND_MAP[cmd], args };
     }

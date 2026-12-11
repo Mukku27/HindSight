@@ -1,12 +1,12 @@
-import type { Entry } from "../types/index.js";
-import type { TextModel } from "../llm/types.js";
 import { CLASSIFY_SYSTEM } from "../llm/prompts.js";
+import type { TextModel } from "../llm/types.js";
 import { DEFAULT_CLASSIFICATION, sanitizeClassification } from "../llm/validate.js";
 import type { Embedder } from "../memory/embeddings.js";
 import type { Retrieval } from "../memory/retrieval.js";
 import type { JournalStore } from "../memory/store.js";
-import { formatDate, relativeTime } from "../utils/time.js";
+import type { Entry } from "../types/index.js";
 import { log } from "../utils/logger.js";
+import { formatDate, relativeTime } from "../utils/time.js";
 
 const CATEGORY_EMOJI: Record<string, string> = {
   thought: "💭",
@@ -41,7 +41,9 @@ export async function handleLog(
   try {
     embedding = await embedder.embed(classifyText);
   } catch (err) {
-    log.warn(`Embedding failed, storing without a vector: ${err instanceof Error ? err.message : err}`);
+    log.warn(
+      `Embedding failed, storing without a vector: ${err instanceof Error ? err.message : err}`,
+    );
   }
 
   const now = Date.now();

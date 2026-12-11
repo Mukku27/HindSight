@@ -1,4 +1,5 @@
 import type { ReflectConfig } from "../types/index.js";
+import { fetchWithRetry } from "../utils/http.js";
 import { log } from "../utils/logger.js";
 
 export interface Embedder {
@@ -61,7 +62,7 @@ export class EmbeddingClient implements Embedder {
 
     log.debug(`Embedding ${text.length} chars with ${this.model}`, this.debug);
 
-    const res = await fetch(request.url, {
+    const res = await fetchWithRetry(request.url, {
       method: "POST",
       headers: request.headers,
       body: request.body,

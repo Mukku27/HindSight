@@ -5,8 +5,8 @@
  *   bun run chat
  */
 
-import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
+import readline from "node:readline/promises";
 import { describeRuntime } from "../src/agent.js";
 import { createAgent } from "../src/runtime.js";
 import { loadConfig } from "../src/utils/config.js";

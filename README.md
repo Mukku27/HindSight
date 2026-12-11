@@ -1,5 +1,7 @@
 # Reflect
 
+[![CI](https://github.com/Mukku27/Reflect/actions/workflows/ci.yml/badge.svg)](https://github.com/Mukku27/Reflect/actions/workflows/ci.yml)
+
 A journal that texts you back with insights.
 
 Text Reflect a thought, a win, a frustration, or a decision. It stores the entry, classifies it, and embeds it for later search. Text `reflect` and it writes back with patterns and a next step drawn from what you actually logged.
@@ -177,12 +179,10 @@ The storage and retrieval design is written up in [docs/architecture.md](docs/ar
 ## Development
 
 ```bash
-bun test
-bun run typecheck
 bun run check
 ```
 
-`bun test` does not call Groq, Gemini, Neon, or iMessage. CI runs the same commands plus `bun run demo`.
+`bun run check` typechecks, lints, and runs the unit tests. Those tests do not call Groq, Gemini, Neon, or iMessage. CI runs the same check plus `bun run demo`.
 
 ## Privacy
 

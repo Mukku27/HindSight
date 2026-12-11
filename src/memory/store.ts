@@ -6,6 +6,11 @@ export interface ScoredEntry {
   score: number;
 }
 
+export interface SenderActivity {
+  lastSeen: number;
+  lastNudged: number | null;
+}
+
 export interface JournalStore {
   init(): Promise<void>;
   insert(entry: Omit<Entry, "id">): Promise<Entry>;
@@ -24,6 +29,8 @@ export interface JournalStore {
   getAllTimestamps(sender: string): Promise<number[]>;
   count(sender?: string): Promise<number>;
   getTagCounts(sender: string): Promise<Map<string, number>>;
+  getActivity(sender: string): Promise<SenderActivity | null>;
+  saveActivity(sender: string, activity: SenderActivity): Promise<void>;
   close(): Promise<void>;
 }
 

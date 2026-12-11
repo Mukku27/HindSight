@@ -14,16 +14,24 @@ function ts(): string {
 
 export const log = {
   info: (msg: string) =>
-    console.log(`${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.cyan}[reflect]${COLORS.reset} ${msg}`),
+    console.log(
+      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.cyan}[reflect]${COLORS.reset} ${msg}`,
+    ),
 
   success: (msg: string) =>
-    console.log(`${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.green}[reflect]${COLORS.reset} ${msg}`),
+    console.log(
+      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.green}[reflect]${COLORS.reset} ${msg}`,
+    ),
 
   warn: (msg: string) =>
-    console.log(`${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.yellow}[reflect]${COLORS.reset} ${msg}`),
+    console.log(
+      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.yellow}[reflect]${COLORS.reset} ${msg}`,
+    ),
 
   error: (msg: string) =>
-    console.error(`${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.red}[reflect]${COLORS.reset} ${msg}`),
+    console.error(
+      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.red}[reflect]${COLORS.reset} ${msg}`,
+    ),
 
   debug: (msg: string, enabled: boolean) => {
     if (enabled) {
@@ -33,6 +41,6 @@ export const log = {
 
   incoming: (sender: string, text: string) =>
     console.log(
-      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.magenta}[incoming]${COLORS.reset} ${sender}: ${text}`
+      `${COLORS.dim}${ts()}${COLORS.reset} ${COLORS.magenta}[incoming]${COLORS.reset} ${sender}: ${text}`,
     ),
 };

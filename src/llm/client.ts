@@ -1,4 +1,5 @@
 import type { ReflectConfig } from "../types/index.js";
+import { fetchWithRetry } from "../utils/http.js";
 import { log } from "../utils/logger.js";
 import type { CompletionOptions, TextModel } from "./types.js";
 
@@ -64,7 +65,7 @@ export class LLMClient implements TextModel {
 
     log.debug(`LLM request: ${userPrompt.slice(0, 80)}`, this.debug);
 
-    const res = await fetch(request.url, {
+    const res = await fetchWithRetry(request.url, {
       method: "POST",
       headers: request.headers,
       body: request.body,

@@ -2,7 +2,7 @@ import { ReflectAgent } from "./agent.js";
 import { LLMClient } from "./llm/client.js";
 import { HeuristicModel } from "./llm/heuristic.js";
 import type { TextModel } from "./llm/types.js";
-import { EmbeddingClient, HashEmbedder, type Embedder } from "./memory/embeddings.js";
+import { type Embedder, EmbeddingClient, HashEmbedder } from "./memory/embeddings.js";
 import { MemoryStore } from "./memory/memory-store.js";
 import { NeonStore } from "./memory/neon-store.js";
 import { Retrieval } from "./memory/retrieval.js";

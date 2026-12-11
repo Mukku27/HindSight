@@ -1,6 +1,6 @@
 import type { ClassificationResult, EntryCategory, Sentiment } from "../types/index.js";
-import { sanitizeClassification } from "./validate.js";
 import type { CompletionOptions, TextModel } from "./types.js";
+import { sanitizeClassification } from "./validate.js";
 
 const RULES: Array<{ category: EntryCategory; sentiment: Sentiment; phrases: string[] }> = [
   { category: "gratitude", sentiment: "positive", phrases: ["grateful", "thankful", "appreciate"] },
@@ -94,11 +94,7 @@ export class HeuristicModel implements TextModel {
     return `Across ${lines.length} notes, ${top} shows up most. Latest thread: ${snippet}`;
   }
 
-  async completeJSON<T>(
-    _systemPrompt: string,
-    userPrompt: string,
-    fallback: T,
-  ): Promise<T> {
+  async completeJSON<T>(_systemPrompt: string, userPrompt: string, fallback: T): Promise<T> {
     const classified = classifyText(userPrompt);
     if (isClassification(fallback)) return classified as T;
     return fallback;

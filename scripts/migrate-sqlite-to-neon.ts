@@ -5,8 +5,8 @@
  */
 
 import { Database } from "bun:sqlite";
-import { neon } from "@neondatabase/serverless";
 import { resolve } from "node:path";
+import { neon } from "@neondatabase/serverless";
 import { migrateSchema } from "../src/memory/neon-store.js";
 import { vectorLiteralFromStored } from "../src/memory/vector.js";
 
@@ -106,7 +106,9 @@ async function main() {
     console.log(`  Migrated ${inserted}/${rows.length}`);
   }
 
-  const counts = (await sql`SELECT COUNT(*)::int AS count FROM entries`) as Array<{ count: number }>;
+  const counts = (await sql`SELECT COUNT(*)::int AS count FROM entries`) as Array<{
+    count: number;
+  }>;
   console.log(`\nDone. Neon now contains ${counts[0]?.count ?? 0} entries.`);
 }
 

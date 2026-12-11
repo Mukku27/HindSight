@@ -1,9 +1,13 @@
-import type { TextModel } from "../llm/types.js";
 import { REFLECT_SYSTEM } from "../llm/prompts.js";
+import type { TextModel } from "../llm/types.js";
 import type { JournalStore } from "../memory/store.js";
 import { relativeTime } from "../utils/time.js";
 
-export async function handleReflect(sender: string, store: JournalStore, llm: TextModel): Promise<string> {
+export async function handleReflect(
+  sender: string,
+  store: JournalStore,
+  llm: TextModel,
+): Promise<string> {
   const entries = await store.getRecent(sender, 15);
 
   if (entries.length === 0) {
@@ -15,7 +19,10 @@ export async function handleReflect(sender: string, store: JournalStore, llm: Te
   }
 
   const entriesText = entries
-    .map((entry) => `[${relativeTime(entry.timestamp)} | ${entry.category} | ${entry.sentiment}] ${entry.text}`)
+    .map(
+      (entry) =>
+        `[${relativeTime(entry.timestamp)} | ${entry.category} | ${entry.sentiment}] ${entry.text}`,
+    )
     .join("\n");
 
   return llm.complete(REFLECT_SYSTEM, `Here are the recent journal entries:\n\n${entriesText}`, {

@@ -1,6 +1,6 @@
-import { loadConfig } from "./utils/config.js";
-import { createAgent } from "./runtime.js";
 import { IMessageTransport } from "./messaging/imessage.js";
+import { createAgent } from "./runtime.js";
+import { loadConfig } from "./utils/config.js";
 import { redactSecrets } from "./utils/redact.js";
 
 const config = loadConfig();
