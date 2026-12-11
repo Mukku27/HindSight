@@ -1,0 +1,182 @@
+[
+  {
+    "id": "grateful-standup",
+    "text": "Grateful for the team standup today.",
+    "category": "gratitude",
+    "sentiment": "positive"
+  },
+  {
+    "id": "appreciate-review",
+    "text": "I appreciate the careful code review.",
+    "category": "gratitude",
+    "sentiment": "positive"
+  },
+  {
+    "id": "frustrated-ci",
+    "text": "Frustrated that the CI pipeline keeps failing.",
+    "category": "frustration",
+    "sentiment": "negative"
+  },
+  {
+    "id": "stuck-test",
+    "text": "I am stuck on the same flaky test.",
+    "category": "frustration",
+    "sentiment": "negative"
+  },
+  {
+    "id": "shipped-auth",
+    "text": "Finally shipped the auth flow.",
+    "category": "win",
+    "sentiment": "positive"
+  },
+  {
+    "id": "proud-launch",
+    "text": "Proud of the launch this morning.",
+    "category": "win",
+    "sentiment": "positive"
+  },
+  {
+    "id": "decided-api",
+    "text": "Decided to move the service from REST to an internal API.",
+    "category": "decision",
+    "sentiment": "neutral"
+  },
+  {
+    "id": "chose-bun",
+    "text": "We chose Bun over Node for the new service.",
+    "category": "decision",
+    "sentiment": "neutral"
+  },
+  {
+    "id": "idea-websockets",
+    "text": "Had an idea about websockets for live updates.",
+    "category": "idea",
+    "sentiment": "positive"
+  },
+  {
+    "id": "what-if-sse",
+    "text": "What if we replaced polling with server sent events?",
+    "category": "idea",
+    "sentiment": "positive"
+  },
+  {
+    "id": "goal-journal",
+    "text": "Goal: journal every day this week.",
+    "category": "goal",
+    "sentiment": "positive"
+  },
+  {
+    "id": "i-will-write",
+    "text": "I will write one sentence before breakfast.",
+    "category": "goal",
+    "sentiment": "positive"
+  },
+  {
+    "id": "learned-dims",
+    "text": "Learned that 768 dimensional embeddings find paraphrases.",
+    "category": "learning",
+    "sentiment": "positive"
+  },
+  {
+    "id": "realized-wal",
+    "text": "I realized WAL mode was the bottleneck.",
+    "category": "learning",
+    "sentiment": "positive"
+  },
+  {
+    "id": "how-do-human",
+    "text": "How do I make the agent feel more human?",
+    "category": "question",
+    "sentiment": "neutral"
+  },
+  {
+    "id": "should-i-nights",
+    "text": "Should I keep the 3am debugging habit?",
+    "category": "question",
+    "sentiment": "neutral"
+  },
+  {
+    "id": "thinking-readme",
+    "text": "Thinking about how the README is the first impression.",
+    "category": "thought",
+    "sentiment": "neutral"
+  },
+  {
+    "id": "wonder-streak",
+    "text": "I wonder whether the streak feature matters.",
+    "category": "thought",
+    "sentiment": "neutral"
+  },
+  {
+    "id": "coffee-sam",
+    "text": "Coffee with Sam was nice and unhurried.",
+    "category": "general",
+    "sentiment": "neutral"
+  },
+  {
+    "id": "office-plant",
+    "text": "The office plant needs water before the leaves brown.",
+    "category": "general",
+    "sentiment": "neutral"
+  },
+  {
+    "id": "closed-auth",
+    "text": "Closed the auth pull request and the tests are green.",
+    "category": "win",
+    "sentiment": "positive"
+  },
+  {
+    "id": "deploy-breaking",
+    "text": "The deploy keeps breaking and I am done with it.",
+    "category": "frustration",
+    "sentiment": "negative"
+  },
+  {
+    "id": "sse-live",
+    "text": "Maybe we try server sent events for the live feed.",
+    "category": "idea",
+    "sentiment": "positive"
+  },
+  {
+    "id": "morning-commit",
+    "text": "Commit to writing every morning this month.",
+    "category": "goal",
+    "sentiment": "positive"
+  },
+  {
+    "id": "pooler-slow",
+    "text": "Turns out the pooler host was the slow part.",
+    "category": "learning",
+    "sentiment": "positive"
+  },
+  {
+    "id": "thanks-review",
+    "text": "Thanks for the review, it unblocked the release.",
+    "category": "gratitude",
+    "sentiment": "positive"
+  },
+  {
+    "id": "neon-decision",
+    "text": "Go with Neon and retire the local database file.",
+    "category": "decision",
+    "sentiment": "neutral"
+  },
+  {
+    "id": "late-nights",
+    "text": "Not sure the late nights are worth the next day.",
+    "category": "question",
+    "sentiment": "neutral"
+  },
+  {
+    "id": "shipped-frustrated",
+    "text": "I shipped the fix but I am frustrated it took so long.",
+    "category": "frustration",
+    "sentiment": "mixed"
+  },
+  {
+    "id": "grateful-annoyed",
+    "text": "I feel grateful and also annoyed about the timeline.",
+    "category": "gratitude",
+    "sentiment": "mixed"
+  }
+]

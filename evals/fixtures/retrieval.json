@@ -1,0 +1,153 @@
+{
+  "entries": [
+    {
+      "id": "auth-ship",
+      "text": "Finally shipped the auth flow after three days of debugging.",
+      "category": "win",
+      "sentiment": "positive",
+      "tags": ["auth"]
+    },
+    {
+      "id": "auth-bug",
+      "text": "The auth token refresh fails when the clock skews past five minutes.",
+      "category": "frustration",
+      "sentiment": "negative",
+      "tags": ["auth"]
+    },
+    {
+      "id": "auth-note",
+      "text": "Writing down how the auth flow stores refresh tokens.",
+      "category": "thought",
+      "sentiment": "neutral",
+      "tags": ["auth"]
+    },
+    {
+      "id": "ci-flake",
+      "text": "Frustrated that the CI pipeline keeps failing on the same flaky test.",
+      "category": "frustration",
+      "sentiment": "negative",
+      "tags": ["ci"]
+    },
+    {
+      "id": "sleep",
+      "text": "Stayed up until 3am debugging a race condition. Not sustainable.",
+      "category": "frustration",
+      "sentiment": "negative",
+      "tags": ["sleep"]
+    },
+    {
+      "id": "sleep-goal",
+      "text": "Goal: be asleep before midnight on weeknights.",
+      "category": "goal",
+      "sentiment": "positive",
+      "tags": ["sleep"]
+    },
+    {
+      "id": "ws-idea",
+      "text": "Idea: use websockets instead of polling for live updates.",
+      "category": "idea",
+      "sentiment": "positive",
+      "tags": ["websockets"]
+    },
+    {
+      "id": "team",
+      "text": "Grateful for the team standup. Everyone was supportive today.",
+      "category": "gratitude",
+      "sentiment": "positive",
+      "tags": ["team"]
+    },
+    {
+      "id": "api-decision",
+      "text": "Decided to move the new service from REST to a smaller internal API.",
+      "category": "decision",
+      "sentiment": "neutral",
+      "tags": ["api"]
+    },
+    {
+      "id": "docs",
+      "text": "I keep putting off the docs and I cannot explain why.",
+      "category": "thought",
+      "sentiment": "neutral",
+      "tags": ["docs"]
+    },
+    {
+      "id": "onboarding",
+      "text": "Shipped the onboarding flow redesign after interviews, copywriting, empty states, analytics reviews, rollout screenshots, legal checks, support training, localization passes, billing notes, tooltip audits, checklist banners, and footnote edits.",
+      "category": "win",
+      "sentiment": "positive",
+      "tags": ["onboarding"]
+    },
+    {
+      "id": "river",
+      "text": "Quiet morning walk by the river with no laptop.",
+      "category": "general",
+      "sentiment": "positive",
+      "tags": ["life"]
+    },
+    {
+      "id": "coffee",
+      "text": "Coffee with Sam was nice and unhurried.",
+      "category": "general",
+      "sentiment": "positive",
+      "tags": ["life"]
+    },
+    {
+      "id": "plant",
+      "text": "The office plant needs water before the leaves brown.",
+      "category": "general",
+      "sentiment": "neutral",
+      "tags": ["life"]
+    },
+    {
+      "id": "embed-learn",
+      "text": "Learned that seven hundred sixty eight dimensions are enough for this journal.",
+      "category": "learning",
+      "sentiment": "positive",
+      "tags": ["ml"]
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-auth",
+      "query": "auth flow",
+      "relevant": ["auth-ship", "auth-note"],
+      "track": "lexical"
+    },
+    {
+      "id": "q-flaky",
+      "query": "flaky pipeline",
+      "relevant": ["ci-flake"],
+      "track": "lexical"
+    },
+    {
+      "id": "q-websockets",
+      "query": "websockets",
+      "relevant": ["ws-idea"],
+      "track": "lexical"
+    },
+    {
+      "id": "q-midnight",
+      "query": "midnight",
+      "relevant": ["sleep-goal"],
+      "track": "lexical"
+    },
+    {
+      "id": "q-onboarding",
+      "query": "onboarding",
+      "relevant": ["onboarding"],
+      "track": "lexical"
+    },
+    {
+      "id": "q-standup",
+      "query": "team standup",
+      "relevant": ["team"],
+      "track": "lexical"
+    },
+    {
+      "id": "q-burnout",
+      "query": "burnout",
+      "relevant": ["sleep"],
+      "track": "paraphrase"
+    }
+  ]
+}

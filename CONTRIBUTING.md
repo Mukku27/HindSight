@@ -17,6 +17,7 @@ Fill in `GROQ_API_KEY`, `GEMINI_API_KEY`, and a Neon pooled `DATABASE_URL`. The 
 | `bun run dev` | Same, restarting on file changes |
 | `bun run chat` | REPL. Uses configured providers, or a local in-memory session |
 | `bun run demo` | Scripted offline conversation |
+| `bun run eval` | Offline classification and retrieval scores. No network |
 | `bun run seed` | Insert sample entries into `DATABASE_URL` |
 | `bun run migrate:sqlite` | Copy a legacy SQLite file into Neon |
 | `bun test` | Unit tests. No network and no macOS |

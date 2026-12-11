@@ -9,6 +9,7 @@
     "chat": "bun run examples/chat.ts",
     "seed": "bun run examples/seed.ts",
     "demo": "bun run examples/demo.ts",
+    "eval": "bun run evals/run.ts",
     "migrate:sqlite": "bun run scripts/migrate-sqlite-to-neon.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",

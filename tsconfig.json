@@ -12,5 +12,5 @@
     "resolveJsonModule": true,
     "types": ["bun-types"]
   },
-  "include": ["src/**/*", "tests/**/*", "examples/**/*", "scripts/**/*"]
+  "include": ["src/**/*", "tests/**/*", "examples/**/*", "scripts/**/*", "evals/**/*"]
 }
