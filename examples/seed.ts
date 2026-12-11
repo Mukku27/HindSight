@@ -86,7 +86,7 @@ const SAMPLE_ENTRIES: Array<{
     daysBack: 1,
   },
   {
-    text: "What if Reflect could notice a rough week before I do?",
+    text: "What if HindSight could notice a rough week before I do?",
     category: "idea",
     sentiment: "positive",
     tags: ["idea", "health", "ai"],

@@ -24,8 +24,11 @@ Fill in `GROQ_API_KEY`, `GEMINI_API_KEY`, and a Neon pooled `DATABASE_URL`. The 
 | `bun run typecheck` | `tsc --noEmit` |
 | `bun run lint` | Biome |
 | `bun run check` | Typecheck, lint, then tests |
+| `bun run format` | Format source and apply Biome fixes |
 
-`bun run seed` and `bun run demo -- --cloud` write to the configured database. Plain `bun run demo` does not.
+`bun run seed` and `bun run demo -- --cloud` write to the configured database. Plain `bun run demo` and `bun run eval` do not. CI runs `bun run check`, `bun run eval`, and `bun run demo`.
+
+User-facing copy calls the product HindSight. The reflection command stays `reflect`. Storage design is in [docs/architecture.md](docs/architecture.md). Eval floors and fixtures are in [evals/README.md](evals/README.md).
 
 ## Changes
 

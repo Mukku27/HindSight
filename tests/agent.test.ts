@@ -81,7 +81,7 @@ describe("ReflectAgent", () => {
       isGroupChat: false,
     });
 
-    expect(first).toContain("Reflect");
+    expect(first).toContain("HindSight");
     expect(duplicate).toBeNull();
     expect(group).toBeNull();
     expect(stranger).toBeNull();

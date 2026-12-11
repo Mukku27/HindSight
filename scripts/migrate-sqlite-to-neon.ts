@@ -1,7 +1,7 @@
 /**
  * Copy entries from a legacy SQLite database into Neon.
  *
- *   DATABASE_URL=postgresql://... SQLITE_PATH=./data/reflect.db bun run migrate:sqlite
+ *   DATABASE_URL=postgresql://... SQLITE_PATH=./data/hindsight.db bun run migrate:sqlite
  */
 
 import { Database } from "bun:sqlite";
@@ -26,7 +26,7 @@ interface SqliteEntry {
 
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
-  const sqlitePath = resolve(process.env.SQLITE_PATH ?? "./data/reflect.db");
+  const sqlitePath = resolve(process.env.SQLITE_PATH ?? "./data/hindsight.db");
 
   if (!databaseUrl) {
     console.error("DATABASE_URL is required (Neon pooled connection string).");

@@ -17,7 +17,7 @@ async function chat() {
   const config = loadConfig({ requireSecrets: false, requireDatabase: false });
   const agent = await createAgent(config);
 
-  console.log("Reflect");
+  console.log("HindSight");
   console.log(describeRuntime(config));
   console.log('Type a journal entry or a command. "exit" quits.\n');
 
